@@ -1,5 +1,7 @@
 // Charakter erstellen (F-17): Reiter mit großen Farbtupfern, Änderungen sieht man sofort an Clara.
 import { CLOTH_COLORS, COAT_COLORS, HAIR_COLORS, OUTFITS, SKIN_TONES } from '../world/look.js';
+import { EXTRAS } from '../world/extras.js';
+import { game } from '../core/save.js';
 
 let root = null;
 
@@ -8,6 +10,7 @@ const TABS = [
   { id: 'skin', icon: '✋', name: 'Haut' },
   { id: 'clothes', icon: '👕', name: 'Kleidung' },
   { id: 'coat', icon: '🥼', name: 'Kittel' },
+  { id: 'extras', icon: '🎀', name: 'Extras' },
 ];
 
 function ensureRoot() {
@@ -111,6 +114,34 @@ export function showCreator(look, { onChange, onDone }) {
       opts.appendChild(swatches(o.parts.bottom.length ? 'Oberteil' : 'Farbe', CLOTH_COLORS, 'top'));
       if (o.parts.bottom.length) opts.appendChild(swatches('Hose', CLOTH_COLORS, 'bottom'));
       if (o.parts.shoes.length) opts.appendChild(swatches('Schuhe', CLOTH_COLORS, 'shoes'));
+    }
+    if (tab === 'extras') {
+      // Extras aus dem Dorfladen (F-16): antippen = an- oder ausziehen
+      const mine = EXTRAS.filter((e) => game.owned.includes(e.id));
+      const row = document.createElement('div');
+      row.className = 'row';
+      row.innerHTML = '<div class="label">Deine Extras</div><div class="cards"></div>';
+      for (const e of mine) {
+        const on = (state.extras ?? []).includes(e.id);
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'card' + (on ? ' on' : '');
+        b.innerHTML = `<span class="icon">${e.icon}</span><span class="name">${e.name}</span>`;
+        b.addEventListener('click', () => {
+          const list = new Set(state.extras ?? []);
+          if (on) list.delete(e.id);
+          else list.add(e.id);
+          change({ extras: [...list] });
+        });
+        row.querySelector('.cards').appendChild(b);
+      }
+      opts.appendChild(row);
+      if (!mine.length) {
+        const hint = document.createElement('div');
+        hint.className = 'hint';
+        hint.textContent = 'Noch keine Extras. Im Dorfladen gibt es Hut, Schleife, Brille und Halstuch!';
+        opts.appendChild(hint);
+      }
     }
     if (tab === 'coat') {
       const none = document.createElement('button');

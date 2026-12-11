@@ -7,7 +7,7 @@ const VERSION = 1;
 const freshDay = () => ({ fed: false, petted: false, cases: [] });
 
 function defaults() {
-  return { version: VERSION, day: 1, coins: 0, look: null, today: freshDay(), inventory: {}, owned: [] };
+  return { version: VERSION, day: 1, coins: 0, look: null, today: freshDay(), inventory: {}, owned: [], placed: {} };
 }
 
 function read(key) {

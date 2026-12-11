@@ -18,6 +18,9 @@ import { Morning } from './world/morning.js';
 import { DayCycle } from './world/dayCycle.js';
 import { ShopVisit } from './world/shopVisit.js';
 import { isShopOpen } from './ui/shop.js';
+import { FURNITURE, FURNITURE_MODELS, arrangeFurniture, isPlaced } from './world/furniture.js';
+import { isDecorOpen, showDecor } from './ui/decor.js';
+import { game, save } from './core/save.js';
 
 const container = document.getElementById('game');
 
@@ -50,7 +53,7 @@ scene.add(sun);
 
 const loading = document.getElementById('loading');
 try {
-  await loadModels([...NATURE_MODELS, ...CLINIC_MODELS, ...CLARA_MODELS, ...LELA_MODELS, ...FIRST_CASE_MODELS], (p) => {
+  await loadModels([...NATURE_MODELS, ...CLINIC_MODELS, ...CLARA_MODELS, ...LELA_MODELS, ...FIRST_CASE_MODELS, ...FURNITURE_MODELS], (p) => {
     loading.textContent = `Lädt … ${Math.round(p * 100)} %`;
   });
 } catch (err) {
@@ -98,7 +101,7 @@ let markerFade = 0;
 new PointerInput(renderer.domElement, iso, {
   // Tippen/Klicken: Clara läuft dorthin (um Hindernisse herum)
   onTap(point, raycaster) {
-    if (isDialogOpen() || isExamOpen() || isChoiceOpen() || isCreatorOpen() || isShopOpen()) return;
+    if (isDialogOpen() || isExamOpen() || isChoiceOpen() || isCreatorOpen() || isShopOpen() || isDecorOpen()) return;
     // Dorfladen: Stand oder Frau Lind angetippt
     if (shopVisit.tap(point, raycaster)) {
       followCamera = true;
@@ -107,6 +110,11 @@ new PointerInput(renderer.domElement, iso, {
     // Zu Hause: Napf füllen oder Lela streicheln
     if (morning.tap(point, raycaster)) {
       followCamera = true;
+      return;
+    }
+    // Haus angetippt: einrichten (F-16)
+    if (raycaster.intersectObject(home.group, true).length > 0 && !raycaster.intersectObject(home.bowl, true).length) {
+      openDecor();
       return;
     }
     // Bello auf dem Tisch angetippt? Dann untersuchen.
@@ -165,10 +173,10 @@ renderer.setAnimationLoop(() => {
       morning.arrivedAtClinic();
     }
   }
-  if (creatorCam) {
-    // Kamera fährt nah an Clara heran (sie steht im oberen Teil, unten ist das Menü)
+  if (camFocus) {
+    // Kamera fährt nah heran (Clara beim Anziehen, das Haus beim Einrichten); unten ist das Menü
     const k = 1 - Math.exp(-dt * 5);
-    const want = creatorView();
+    const want = camFocus();
     iso.target.lerp(want.target, k);
     iso.camera.zoom += (want.zoom - iso.camera.zoom) * k;
     iso.camera.updateProjectionMatrix();
@@ -190,7 +198,7 @@ renderer.setAnimationLoop(() => {
 });
 
 // Charakter erstellen (F-17): Knopf oben links, beim ersten Start automatisch
-let creatorCam = false;
+let camFocus = null;
 let savedView = null;
 const camUp = new THREE.Vector3();
 
@@ -208,12 +216,12 @@ function faceCamera() {
 }
 
 function openCreator(onClosed) {
-  if (isCreatorOpen() || isDialogOpen() || isExamOpen() || isChoiceOpen() || isShopOpen()) return;
+  if (isCreatorOpen() || isDialogOpen() || isExamOpen() || isChoiceOpen() || isShopOpen() || isDecorOpen()) return;
   savedView = { target: iso.target.clone(), zoom: iso.camera.zoom };
   followCamera = false;
   clara.path = [];
   faceCamera();
-  creatorCam = true;
+  camFocus = creatorView;
   showCreator(clara.look, {
     onChange(look) {
       clara.applyLook(look);
@@ -221,7 +229,7 @@ function openCreator(onClosed) {
     },
     onDone(look) {
       saveLook(look);
-      creatorCam = false;
+      camFocus = null;
       iso.target.copy(savedView.target);
       iso.setZoom(savedView.zoom);
       iso.update();
@@ -241,7 +249,49 @@ creatorBtn.addEventListener('click', openCreator);
 document.body.appendChild(creatorBtn);
 const morning = new Morning({ scene, home, clara, lela, nav, guideAt: clinic.spots.door });
 const day = new DayCycle({ scene, home, clara, firstCase, morning });
-const shopVisit = new ShopVisit({ scene, shop, clara, nav });
+const shopVisit = new ShopVisit({ scene, shop, clara, nav, home });
+arrangeFurniture(home);
+
+// Zuhause einrichten (F-16): Clara geht zur Tür, das Haus klappt auf
+function decorView() {
+  const top = iso.camera.top;
+  const i = home.interior;
+  const center = home.group.position.clone().add(new THREE.Vector3((i.x0 + i.x1) / 2, 0.4, (i.z0 + i.z1) / 2));
+  const zoom = Math.min((2 * top * 0.5) / 2.6, (2 * iso.camera.right * 0.8) / 3.6);
+  camUp.set(0, 1, 0).applyQuaternion(iso.camera.quaternion);
+  return { zoom, target: center.addScaledVector(camUp, (-0.25 * top) / zoom) };
+}
+
+function openDecor() {
+  if (isDecorOpen()) return;
+  const start = () => {
+    savedView = { target: iso.target.clone(), zoom: iso.camera.zoom };
+    followCamera = false;
+    home.setOpen(true);
+    camFocus = decorView;
+    showDecor({
+      items: FURNITURE.filter((f) => game.owned.includes(f.id)),
+      isPlaced,
+      onToggle(id, placed) {
+        game.placed[id] = placed;
+        save();
+        arrangeFurniture(home);
+      },
+      onDone() {
+        home.setOpen(false);
+        camFocus = null;
+        iso.target.copy(savedView.target);
+        iso.setZoom(savedView.zoom);
+        iso.update();
+      },
+    });
+  };
+  const path = nav.findPath(clara.position, home.spots.door);
+  if (path) {
+    followCamera = true;
+    clara.walkPath(path, start);
+  } else start();
+}
 const startDay = () => {
   morning.start();
   day.start();
@@ -253,4 +303,4 @@ else startDay();
 loading.classList.add('hidden');
 
 // Für Tests im Browser
-window.__game = { scene, iso, renderer, clara, lela, nav, clinic, home, POSE, firstCase, morning, day, shop, shopVisit, openCreator };
+window.__game = { scene, iso, renderer, clara, lela, nav, clinic, home, POSE, firstCase, morning, day, shop, shopVisit, openCreator, openDecor };
