@@ -11,6 +11,7 @@ import { FirstCase, FIRST_CASE_MODELS } from './world/firstCase.js';
 import { isDialogOpen } from './ui/dialog.js';
 import { isExamOpen } from './ui/exam.js';
 import { isChoiceOpen } from './ui/choice.js';
+import { initCoins } from './ui/coins.js';
 
 const container = document.getElementById('game');
 
@@ -61,6 +62,7 @@ let followCamera = false;
 
 // Erster Fall: Herr Sommer kommt mit dem humpelnden Bello über den Weg
 const firstCase = new FirstCase({ scene, nav, clinic, clara, start: tileCenter(10, 19) });
+initCoins();
 
 const half = (GRID * TILE) / 2 - 2;
 const iso = new IsoCamera({
@@ -75,6 +77,13 @@ const clinicCenter = tileCenter(CLINIC_TILE.ix, CLINIC_TILE.iz).add(
 iso.target.copy(clinicCenter);
 iso.setZoom(1.3);
 iso.update();
+
+// Für die fliegenden Münzen: Weltpunkt → Bildschirmpunkt
+firstCase.toScreen = (p) => {
+  const v = p.clone().project(iso.camera);
+  const r = renderer.domElement.getBoundingClientRect();
+  return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
+};
 
 let markerFade = 0;
 new PointerInput(renderer.domElement, iso, {
@@ -94,7 +103,7 @@ new PointerInput(renderer.domElement, iso, {
       followCamera = true;
       return;
     }
-    if (['walkingToOwner', 'talking', 'walkingToTable', 'examining', 'examined', 'diagnosing', 'treating'].includes(firstCase.state)) return;
+    if (['walkingToOwner', 'talking', 'walkingToTable', 'examining', 'examined', 'diagnosing', 'treating', 'treated', 'celebrating'].includes(firstCase.state)) return;
     if (!tileAt(point)) return;
     const path = nav.findPath(clara.position, point);
     if (!path) return;

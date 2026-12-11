@@ -4,9 +4,11 @@ import { Dog } from './lela.js';
 import { showDialog } from '../ui/dialog.js';
 import { showExam } from '../ui/exam.js';
 import { showChoice, TWEEZERS_SVG } from '../ui/choice.js';
+import { addCoins } from '../ui/coins.js';
 
 // Erster Fall: Herr Sommer kommt mit seinem humpelnden Hund Bello in die Praxis (F6),
-// Clara untersucht ihn (F7), wählt die Diagnose und behandelt ihn (F8).
+// Clara untersucht ihn (F7), wählt die Diagnose und behandelt ihn (F8),
+// Bello freut sich und Clara bekommt Münzen (F9).
 
 export const FIRST_CASE_MODELS = [
   { key: 'Owner', file: 'characters/Farmer.glb' },
@@ -109,6 +111,14 @@ const AFTER_TREATMENT = [
   { who: 'Clara', face: '👩‍⚕️', pics: ['🐕', '🩹', '😊'], text: 'Bello ist wieder gesund!' },
 ];
 
+// Belohnung (F9)
+const THANKS = [
+  { who: 'Herr Sommer', face: '👨‍🌾', pics: ['🐕', '🎾', '💖'], text: 'Schau mal, Bello springt wieder herum!' },
+  { who: 'Herr Sommer', face: '👨‍🌾', pics: ['🙏', '🪙'], text: 'Vielen Dank, Frau Doktor! Das ist für dich.' },
+];
+const REWARD = 10;
+const BYE = [{ who: 'Clara', face: '👩‍⚕️', pics: ['👋', '🐕'], text: 'Tschüss, Bello! Gute Besserung!' }];
+
 const TABLE_TOP = 0.68; // Höhe der Liegefläche des Behandlungstischs
 
 /** Sprechblase „!“ über dem Kopf: zeigt, dass jemand etwas erzählen möchte. */
@@ -141,11 +151,41 @@ function makeHint() {
   return sprite;
 }
 
+let heartTexture = null;
+
+/** Herzchen über Bello, wenn er sich freut (F9). */
+function makeHeart() {
+  if (!heartTexture) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d');
+    g.fillStyle = '#f28b9b';
+    g.beginPath();
+    g.moveTo(32, 56);
+    g.bezierCurveTo(4, 36, 6, 10, 22, 10);
+    g.bezierCurveTo(28, 10, 32, 16, 32, 20);
+    g.bezierCurveTo(32, 16, 36, 10, 42, 10);
+    g.bezierCurveTo(58, 10, 60, 36, 32, 56);
+    g.fill();
+    heartTexture = new THREE.CanvasTexture(c);
+    heartTexture.colorSpace = THREE.SRGBColorSpace;
+  }
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: heartTexture, transparent: true, depthTest: false }));
+  sprite.scale.setScalar(0.3);
+  sprite.renderOrder = 10;
+  return sprite;
+}
+
 export class FirstCase {
   /**
    * @param {object} world  { scene, nav, clinic, clara, start }
    */
   constructor({ scene, nav, clinic, clara, start }) {
+    this.scene = scene;
+    this.start = start.clone();
+    this.hearts = [];
+    /** Weltpunkt → Bildschirmpunkt, setzt main.js (für die fliegenden Münzen) */
+    this.toScreen = null;
     this.nav = nav;
     this.clinic = clinic;
     this.clara = clara;
@@ -192,6 +232,18 @@ export class FirstCase {
     // Hinweis-Blase wippt
     this.hint.position.y = 1.85 + Math.sin(this.time * 3) * 0.06;
     this.belloHint.position.y = 1.0 + Math.sin(this.time * 3) * 0.06;
+    // Herzchen steigen auf und verblassen
+    for (const h of this.hearts) {
+      h.t += dt;
+      h.sprite.position.y += dt * 0.6;
+      h.sprite.material.opacity = Math.max(0, 1 - h.t / 1.6);
+    }
+    this.hearts = this.hearts.filter((h) => {
+      if (h.t < 1.6) return true;
+      this.scene.remove(h.sprite);
+      h.sprite.material.dispose();
+      return false;
+    });
 
     if (this.state === 'waitingToArrive') {
       this.timer -= dt;
@@ -295,10 +347,68 @@ export class FirstCase {
     });
   }
 
-  /** Bello ist gesund: humpelt nicht mehr. Die Belohnung kommt mit F9. */
+  /** Bello ist gesund: humpelt nicht mehr, dann gibt es die Belohnung (F9). */
   healed() {
     this.bello.limp = false;
-    showDialog(AFTER_TREATMENT, () => this.setState('treated'));
+    showDialog(AFTER_TREATMENT, () => {
+      this.setState('treated');
+      this.reward();
+    });
+  }
+
+  /** Belohnung (F9): Bello springt vom Tisch und freut sich, Herr Sommer gibt Münzen. */
+  reward() {
+    this.setState('celebrating');
+    const table = this.clinic.spots.treatmentTable;
+    const cell = this.nav.nearestFree(table.x + 0.45, table.z - 0.75);
+    const floor = cell ? this.nav.toWorld(cell.cx, cell.cz) : new THREE.Vector3(table.x + 0.5, 0, table.z - 0.8);
+    floor.y = 0;
+    this.bello.jumpTo(floor, 0.6, {
+      onLand: () => this.happyHops(3, () => this.thank()),
+    });
+  }
+
+  /** Bello hüpft vor Freude, dabei steigen Herzchen auf. */
+  happyHops(n, onDone) {
+    if (n <= 0) {
+      this.bello.play('Idle', 0.3);
+      return onDone();
+    }
+    this.spawnHeart();
+    const here = this.bello.position.clone();
+    here.y = 0;
+    this.bello.heading += 0.9; // dreht sich dabei ein bisschen im Kreis
+    this.bello.jumpTo(here, 0.45, { height: 0.35, onLand: () => this.happyHops(n - 1, onDone) });
+  }
+
+  spawnHeart() {
+    const sprite = makeHeart();
+    sprite.position.copy(this.bello.position).add(new THREE.Vector3((Math.random() - 0.5) * 0.4, 0.8, 0));
+    this.scene.add(sprite);
+    this.hearts.push({ sprite, t: 0 });
+  }
+
+  /** Herr Sommer bedankt sich, die Münzen fliegen zu Clara. */
+  thank() {
+    this.owner.lookAt(this.clara.position);
+    this.clara.lookAt(this.owner.position);
+    showDialog(THANKS, () => {
+      const from = this.toScreen?.(this.owner.position.clone().setY(1.2));
+      addCoins(REWARD, from, () => showDialog(BYE, () => this.leave()));
+    });
+  }
+
+  /** Herr Sommer und Bello gehen nach Hause. */
+  leave() {
+    this.setState('leaving');
+    const path = this.nav.findPath(this.owner.position, this.start);
+    const gone = () => {
+      this.owner.root.visible = false;
+      this.bello.root.visible = false;
+      this.setState('done');
+    };
+    if (path) this.owner.walkPath(path, gone);
+    else gone();
   }
 
   /** Dorn und Pflaster an Bellos Vorderpfote (für F7/F8). */
