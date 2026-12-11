@@ -66,6 +66,16 @@ export class Dog {
 
   /** follow = die Person, der der Hund folgt (hat .position). */
   update(dt, follow) {
+    if (this.updateJump(dt)) return;
+    if (this.stay) {
+      // bleibt, wo er ist (z. B. auf dem Behandlungstisch)
+      this.root.rotation.y = this.heading;
+      this.model.rotation.z = 0;
+      this.model.position.y = 0;
+      if (!this.current || this.current === this.actions.Walk || this.current === this.actions.Gallop || this.current === this.actions.Gallop_Jump) this.play('Idle');
+      this.mixer.update(dt);
+      return;
+    }
     const clara = follow;
     const dist = this.root.position.distanceTo(clara.position);
 
@@ -121,6 +131,26 @@ export class Dog {
   placeAt(position) {
     this.root.position.copy(position);
     this.path = [];
+  }
+
+  /** Springt in einem kleinen Bogen an eine Stelle (z. B. auf den Tisch) und bleibt dort. */
+  jumpTo(position, duration = 0.6) {
+    this.stay = true;
+    this.jump = { from: this.root.position.clone(), to: position.clone(), t: 0, duration };
+    this.play('Gallop_Jump', 0.1);
+  }
+
+  updateJump(dt) {
+    if (!this.jump) return false;
+    const j = this.jump;
+    j.t = Math.min(1, j.t + dt / j.duration);
+    this.root.position.lerpVectors(j.from, j.to, j.t);
+    this.root.position.y += Math.sin(j.t * Math.PI) * 0.5;
+    this.turnTowards(Math.atan2(j.to.x - j.from.x, j.to.z - j.from.z), dt);
+    this.root.rotation.y = this.heading;
+    this.mixer.update(dt);
+    if (j.t >= 1) this.jump = null;
+    return true;
   }
 
   turnTowards(want, dt) {
