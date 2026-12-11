@@ -17,6 +17,7 @@ Das Spiel läuft im Browser auf Tablet, Handy und Computer.
 - **F7 Untersuchen:** Bello springt auf den Behandlungstisch. Antippen: Clara geht an den Tisch, unten erscheinen vier Werkzeuge (Stethoskop, Thermometer, Lupe, Waage). Jedes Werkzeug zeigt ein Ergebnis in Bild und kurzem Text; die Lupe findet etwas Spitzes in der Pfote. Sind alle benutzt, kommt „Fertig untersucht ✓“.
 - **F8 Diagnose und Behandlung:** Danach wählt Clara aus drei Bildern, was Bello hat (Fieber, Dorn in der Pfote, Bauchweh). Ein falscher Tipp bekommt einen freundlichen Hinweis, man darf einfach nochmal. Dann die Behandlung: erst mit der Pinzette den Dorn ziehen, dann ein Pflaster. Bello humpelt danach nicht mehr.
 - **F9 Belohnung:** Bello springt vom Tisch, hüpft vor Freude im Kreis und Herzchen steigen auf. Herr Sommer bedankt sich und gibt Clara 10 Münzen, die zum Münzzähler oben rechts fliegen (bleibt im Browser gespeichert). Danach gehen die beiden nach Hause.
+- **F-17 Charakter erstellen:** Beim ersten Start (und jederzeit über den Knopf 👩‍⚕️ oben links) zoomt die Kamera an Clara heran. Unten gibt es vier Reiter: Haare (Farbe), Haut, Kleidung (Hose & Shirt, Kleid oder Schick, jeweils mit eigener Frisur, und Farben) und Kittel (ohne oder sechs Pastellfarben). Jede Änderung sieht man sofort. Das Aussehen bleibt im Browser gespeichert.
 
 ## Starten
 
