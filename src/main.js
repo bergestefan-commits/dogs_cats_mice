@@ -6,6 +6,7 @@ import { loadModels } from './core/assets.js';
 import { buildWorld, CLINIC_TILE, GRID, NATURE_MODELS, TILE, tileAt, tileCenter } from './world/world.js';
 import { CLINIC_MODELS, CLINIC_SIZE } from './world/clinic.js';
 import { Clara, CLARA_MODELS, POSE } from './world/clara.js';
+import { Lela, LELA_MODELS } from './world/lela.js';
 
 const container = document.getElementById('game');
 
@@ -38,7 +39,7 @@ scene.add(sun);
 
 const loading = document.getElementById('loading');
 try {
-  await loadModels([...NATURE_MODELS, ...CLINIC_MODELS, ...CLARA_MODELS], (p) => {
+  await loadModels([...NATURE_MODELS, ...CLINIC_MODELS, ...CLARA_MODELS, ...LELA_MODELS], (p) => {
     loading.textContent = `Lädt … ${Math.round(p * 100)} %`;
   });
 } catch (err) {
@@ -50,6 +51,8 @@ const { marker, nav, clinic } = buildWorld(scene);
 
 // Clara startet in der Praxis, im Empfang
 const clara = new Clara(scene, clinic.spots.reception.clone().add(new THREE.Vector3(-0.4, 0, 0.9)));
+// Lela, Claras Hund, sitzt neben ihr und läuft ihr hinterher
+const lela = new Lela(scene, clara.position.clone().add(new THREE.Vector3(0.8, 0, 0.3)), nav);
 let followCamera = false;
 
 const half = (GRID * TILE) / 2 - 2;
@@ -98,6 +101,7 @@ const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.1);
   clara.update(dt);
+  lela.update(dt, clara);
   if (followCamera) {
     // Kamera gleitet sanft hinter Clara her
     const k = 1 - Math.exp(-dt * 2.5);
@@ -117,4 +121,4 @@ renderer.setAnimationLoop(() => {
 loading.classList.add('hidden');
 
 // Für Tests im Browser
-window.__game = { scene, iso, renderer, clara, nav, clinic, POSE };
+window.__game = { scene, iso, renderer, clara, lela, nav, clinic, POSE };
