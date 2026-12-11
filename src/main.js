@@ -12,6 +12,8 @@ import { isDialogOpen } from './ui/dialog.js';
 import { isExamOpen } from './ui/exam.js';
 import { isChoiceOpen } from './ui/choice.js';
 import { initCoins } from './ui/coins.js';
+import { isCreatorOpen, showCreator } from './ui/creator.js';
+import { DEFAULT_LOOK, loadLook, saveLook } from './world/look.js';
 
 const container = document.getElementById('game');
 
@@ -55,7 +57,8 @@ try {
 const { marker, nav, clinic } = buildWorld(scene);
 
 // Clara startet in der Praxis, im Empfang
-const clara = new Clara(scene, clinic.spots.reception.clone().add(new THREE.Vector3(-0.4, 0, 0.9)));
+const savedLook = loadLook();
+const clara = new Clara(scene, clinic.spots.reception.clone().add(new THREE.Vector3(-0.4, 0, 0.9)), savedLook ?? DEFAULT_LOOK);
 // Lela, Claras Hund, sitzt neben ihr und läuft ihr hinterher
 const lela = new Lela(scene, clara.position.clone().add(new THREE.Vector3(0.8, 0, 0.3)), nav);
 let followCamera = false;
@@ -89,7 +92,7 @@ let markerFade = 0;
 new PointerInput(renderer.domElement, iso, {
   // Tippen/Klicken: Clara läuft dorthin (um Hindernisse herum)
   onTap(point, raycaster) {
-    if (isDialogOpen() || isExamOpen() || isChoiceOpen()) return;
+    if (isDialogOpen() || isExamOpen() || isChoiceOpen() || isCreatorOpen()) return;
     // Bello auf dem Tisch angetippt? Dann untersuchen.
     const hitsBello = raycaster.intersectObject(firstCase.bello.root, true).length > 0;
     if ((hitsBello || firstCase.isNearTable(point)) && firstCase.examine()) {
@@ -133,8 +136,17 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.1);
   clara.update(dt);
   lela.update(dt, clara);
-  firstCase.update(dt);
-  if (followCamera) {
+  // Während Clara angezogen wird, wartet der Fall
+  if (!isCreatorOpen()) firstCase.update(dt);
+  if (creatorCam) {
+    // Kamera fährt nah an Clara heran (sie steht im oberen Teil, unten ist das Menü)
+    const k = 1 - Math.exp(-dt * 5);
+    const want = creatorView();
+    iso.target.lerp(want.target, k);
+    iso.camera.zoom += (want.zoom - iso.camera.zoom) * k;
+    iso.camera.updateProjectionMatrix();
+    iso.update();
+  } else if (followCamera) {
     // Kamera gleitet sanft hinter Clara her
     const k = 1 - Math.exp(-dt * 2.5);
     iso.target.x += (clara.position.x - iso.target.x) * k;
@@ -150,7 +162,58 @@ renderer.setAnimationLoop(() => {
   renderer.render(scene, iso.camera);
 });
 
+// Charakter erstellen (F-17): Knopf oben links, beim ersten Start automatisch
+let creatorCam = false;
+let savedView = null;
+const camUp = new THREE.Vector3();
+
+function creatorView() {
+  const top = iso.camera.top;
+  const zoom = (0.5 * 2 * top) / 1.3;
+  camUp.set(0, 1, 0).applyQuaternion(iso.camera.quaternion);
+  const center = clara.position.clone().setY(0.65);
+  return { zoom, target: center.addScaledVector(camUp, (-0.28 * top) / zoom) };
+}
+
+function faceCamera() {
+  clara.heading = Math.atan2(iso.offset.x, iso.offset.z);
+  clara.root.rotation.y = clara.heading;
+}
+
+function openCreator() {
+  if (isCreatorOpen() || isDialogOpen() || isExamOpen() || isChoiceOpen()) return;
+  savedView = { target: iso.target.clone(), zoom: iso.camera.zoom };
+  followCamera = false;
+  clara.path = [];
+  faceCamera();
+  creatorCam = true;
+  showCreator(clara.look, {
+    onChange(look) {
+      clara.applyLook(look);
+      faceCamera();
+    },
+    onDone(look) {
+      saveLook(look);
+      creatorCam = false;
+      iso.target.copy(savedView.target);
+      iso.setZoom(savedView.zoom);
+      iso.update();
+    },
+  });
+}
+
+const creatorBtn = document.createElement('button');
+creatorBtn.id = 'creator-btn';
+creatorBtn.type = 'button';
+creatorBtn.textContent = '👩‍⚕️';
+creatorBtn.title = 'Aussehen ändern';
+creatorBtn.setAttribute('aria-label', 'Aussehen ändern');
+creatorBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+creatorBtn.addEventListener('click', openCreator);
+document.body.appendChild(creatorBtn);
+if (!savedLook) openCreator();
+
 loading.classList.add('hidden');
 
 // Für Tests im Browser
-window.__game = { scene, iso, renderer, clara, lela, nav, clinic, POSE, firstCase };
+window.__game = { scene, iso, renderer, clara, lela, nav, clinic, POSE, firstCase, openCreator };

@@ -7,7 +7,7 @@ Wir nennen die Urheber trotzdem gern.
 | --- | --- | --- | --- | --- |
 | `nature/` | Ultimate Nature Pack | Quaternius | CC0 1.0 | https://quaternius.com/packs/ultimatenature.html |
 | `animals/` | Ultimate Animated Animal Pack | Quaternius | CC0 1.0 | https://quaternius.com/packs/ultimateanimatedanimals.html |
-| `characters/` | Ultimate Modular Women Pack (Casual), Ultimate Modular Men Pack (Farmer) | Quaternius | CC0 1.0 | https://quaternius.com/packs/ultimatemodularwomen.html, https://quaternius.com/packs/ultimatemodularcharacters.html |
+| `characters/` | Ultimate Modular Women Pack (Casual, Formal, Suit), Ultimate Modular Men Pack (Farmer) | Quaternius | CC0 1.0 | https://quaternius.com/packs/ultimatemodularwomen.html, https://quaternius.com/packs/ultimatemodularcharacters.html |
 | `interior/` | Ultimate House Interior Pack | Quaternius | CC0 1.0 | https://quaternius.com/packs/ultimatehomeinterior.html |
 
 Die Farben werden im Spiel per Code pastellig umgefärbt (`src/core/palette.js`), die Dateien selbst sind unverändert.

@@ -1,24 +1,14 @@
 import * as THREE from 'three';
 import { spawn } from '../core/assets.js';
+import { buildCoat, DEFAULT_LOOK, LOOK_MODELS, tintFor } from './look.js';
 
 // Menschen im Spiel (Clara ab F4, Tierbesitzer ab F6).
 // Modelle: Quaternius Ultimate Modular Women/Men (CC0). Sie haben keine Animationen,
 // darum bewegen wir Arme und Beine selbst (prozedural).
 
-export const CLARA_MODELS = [{ key: 'Clara', file: 'characters/Casual.glb' }];
+export const CLARA_MODELS = LOOK_MODELS;
 
 const TURN_SPEED = 10;
-
-// Farben für Clara: weißer Kittel, Jeans, braune Haare
-const CLARA_TINT = {
-  White: '#fbfaf6',
-  Grey: '#9fb6d6',
-  Orange: '#f2b49a',
-  Brown: '#a8806a',
-  Hair_Blond: '#8f6248',
-  Hair_Brown: '#8f6248',
-  Skin: '#f3cdb3',
-};
 
 export class Person {
   /**
@@ -30,18 +20,11 @@ export class Person {
    */
   constructor(scene, position, { key, height, tint, speed = 2.0 }) {
     this.speed = speed;
+    this.height = height;
     this.root = new THREE.Group();
-    this.model = spawn(key, { height, tint });
-    this.root.add(this.model);
     this.root.position.copy(position);
     scene.add(this.root);
-
-    this.bones = {};
-    this.model.traverse((o) => {
-      if (o.isBone) this.bones[o.name.replace(/[.:]/g, '')] = o;
-    });
-    this.rest = {};
-    for (const [name, bone] of Object.entries(this.bones)) this.rest[name] = bone.quaternion.clone();
+    this.setModel(key, tint);
 
     this.path = [];
     this.heading = 0;
@@ -49,6 +32,22 @@ export class Person {
     this.walkBlend = 0;
     this.time = 0;
     this.onArrive = null;
+  }
+
+  /** Figur (neu) setzen, z. B. wenn Clara ein anderes Outfit bekommt. */
+  setModel(key, tint) {
+    if (this.model) this.root.remove(this.model);
+    const heading = this.root.rotation.y;
+    this.root.rotation.y = 0; // Kittel-Teile werden in Grundhaltung angebaut
+    this.model = spawn(key, { height: this.height, tint });
+    this.root.add(this.model);
+    this.bones = {};
+    this.model.traverse((o) => {
+      if (o.isBone) this.bones[o.name.replace(/[.:]/g, '')] = o;
+    });
+    this.rest = {};
+    for (const [name, bone] of Object.entries(this.bones)) this.rest[name] = bone.quaternion.clone();
+    this.root.rotation.y = heading;
   }
 
   get position() {
@@ -125,8 +124,22 @@ export class Person {
 
 /** Clara, die Spielfigur. */
 export class Clara extends Person {
-  constructor(scene, position) {
-    super(scene, position, { key: 'Clara', height: 1.3, tint: CLARA_TINT, speed: 2.0 });
+  constructor(scene, position, look = DEFAULT_LOOK) {
+    super(scene, position, { key: `Clara_${look.outfit}`, height: 1.3, tint: tintFor(look), speed: 2.0 });
+    this.applyLook(look);
+  }
+
+  /** Aussehen übernehmen (F-17): Outfit, Farben, Kittel. */
+  applyLook(look) {
+    this.look = { ...look };
+    this.setModel(`Clara_${look.outfit}`, tintFor(look));
+    if (look.coat) {
+      const heading = this.root.rotation.y;
+      this.root.rotation.y = 0;
+      buildCoat(this, look.coatColor);
+      this.root.rotation.y = heading;
+    }
+    this.pose();
   }
 }
 

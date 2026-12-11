@@ -17,7 +17,7 @@ Regel: nur kostenlose Grafiken, bevorzugt CC0. Stilziel „Meadowbrook Farm“: 
 | Wiese, Bäume, Büsche, Blumen, Steine | Quaternius Ultimate Nature | CC0 | im Spiel (F2) |
 | Praxis-Einrichtung, Zuhause (F3, F13) | Quaternius Ultimate House Interior | CC0 | im Spiel (F3); statt KayKit Furniture, weil einfarbige Materialien sich wie die Natur pastellig umfärben lassen |
 | Behandlungstisch, Empfangstheke | eigener Bau aus einfachen Formen | – | im Spiel (F3) |
-| Menschen, Clara (F4, F17) | Quaternius Ultimate Modular Women/Men | CC0 | Clara im Spiel (F4, Figur „Casual“, umgefärbt); Laufbewegung im Code, weil die Datei keine Animationen hat |
+| Menschen, Clara (F4, F17) | Quaternius Ultimate Modular Women/Men | CC0 | Clara im Spiel (F4, Figur „Casual“, umgefärbt; ab F-17 auch „Formal“ (Kleid) und „Suit“ zur Auswahl, Kittel im Code gebaut); Laufbewegung im Code, weil die Datei keine Animationen hat |
 | Hunde, Lela (F5, F6) | Quaternius Ultimate Animated Animals (Shiba Inu, Husky u. a.) | CC0 | Lela im Spiel (F5): Shiba Inu golden umgefärbt, mit echten Animationen (Gehen, Rennen, Sitzen) |
 | Tierbesitzer Herr Sommer (F6) | Quaternius Ultimate Modular Men „Farmer“ | CC0 | im Spiel (F6) |
 | Patientenhund Bello (F6) | Quaternius Ultimate Animated Animals „Husky“ | CC0 | im Spiel (F6), humpelt per Code |
