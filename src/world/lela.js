@@ -133,10 +133,13 @@ export class Dog {
     this.path = [];
   }
 
-  /** Springt in einem kleinen Bogen an eine Stelle (z. B. auf den Tisch) und bleibt dort. */
-  jumpTo(position, duration = 0.6) {
+  /**
+   * Springt in einem kleinen Bogen an eine Stelle (z. B. auf den Tisch).
+   * stay = danach dort bleiben, statt wieder hinterherzulaufen.
+   */
+  jumpTo(position, duration = 0.6, { stay = true, height = 0.5, onLand } = {}) {
     this.stay = true;
-    this.jump = { from: this.root.position.clone(), to: position.clone(), t: 0, duration };
+    this.jump = { from: this.root.position.clone(), to: position.clone(), t: 0, duration, height, stayAfter: stay, onLand };
     this.play('Gallop_Jump', 0.1);
   }
 
@@ -145,11 +148,17 @@ export class Dog {
     const j = this.jump;
     j.t = Math.min(1, j.t + dt / j.duration);
     this.root.position.lerpVectors(j.from, j.to, j.t);
-    this.root.position.y += Math.sin(j.t * Math.PI) * 0.5;
-    this.turnTowards(Math.atan2(j.to.x - j.from.x, j.to.z - j.from.z), dt);
+    this.root.position.y += Math.sin(j.t * Math.PI) * j.height;
+    const dx = j.to.x - j.from.x;
+    const dz = j.to.z - j.from.z;
+    if (dx * dx + dz * dz > 0.0001) this.turnTowards(Math.atan2(dx, dz), dt);
     this.root.rotation.y = this.heading;
     this.mixer.update(dt);
-    if (j.t >= 1) this.jump = null;
+    if (j.t >= 1) {
+      this.jump = null;
+      this.stay = j.stayAfter;
+      j.onLand?.();
+    }
     return true;
   }
 

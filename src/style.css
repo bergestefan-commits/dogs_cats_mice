@@ -420,3 +420,53 @@ body {
     transform: translateX(6px) rotate(3deg);
   }
 }
+
+/* Münzen (F9) */
+#coins {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px 6px 10px;
+  border-radius: 999px;
+  background: rgba(255, 250, 242, 0.9);
+  color: #8a6a55;
+  font-size: clamp(18px, 2.8vmin, 26px);
+  font-weight: bold;
+  box-shadow: 0 2px 8px rgba(140, 100, 70, 0.15);
+  pointer-events: none;
+  z-index: 12;
+}
+
+#coins.bump {
+  animation: pop 0.25s ease-out;
+}
+
+@media (max-width: 520px) {
+  #coins {
+    top: calc(max(12px, env(safe-area-inset-top)) + 52px);
+  }
+}
+
+.flying-coin {
+  position: fixed;
+  z-index: 30;
+  font-size: clamp(26px, 5vmin, 38px);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  transition:
+    left 0.7s cubic-bezier(0.5, -0.4, 0.6, 1),
+    top 0.7s ease-in;
+}
+
+.flying-coin.go {
+  animation: spin 0.7s linear;
+}
+
+@keyframes spin {
+  to {
+    transform: translate(-50%, -50%) rotateY(720deg);
+  }
+}
