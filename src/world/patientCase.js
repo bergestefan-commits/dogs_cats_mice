@@ -44,6 +44,8 @@ export class PatientCase {
       height: animal.height,
       keepDistance: 0.8,
       limp: animal.mood === 'limp',
+      anims: animal.anims,
+      hide: animal.hide,
     });
     // Müde Tiere lassen den Kopf hängen, bis sie behandelt sind
     if (animal.mood === 'tired') this.animal.restAnim = 'Idle_2_HeadLow';

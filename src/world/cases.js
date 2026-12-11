@@ -9,6 +9,7 @@ export const CASE_MODELS = [
   { key: 'Owner', file: 'characters/Farmer.glb' },
   { key: 'OwnerMen', file: 'characters/MenCasual.glb' },
   { key: 'Bello', file: 'animals/Husky.glb' },
+  { key: 'Panda', file: 'animals/Panda.glb' },
   // Shiba-Hunde nutzen das Modell von Lela (Schlüssel „Lela“), nur anders gefärbt
 ];
 
@@ -31,6 +32,31 @@ export const TREATMENT_TOOLS = {
   shampoo: { id: 'shampoo', icon: '🧴', name: 'Shampoo' },
   water: { id: 'water', icon: '💧', name: 'Wasser' },
   softFood: { id: 'softFood', icon: '🥣', name: 'Weiches Futter' },
+  hotWaterBottle: { id: 'hotWaterBottle', icon: '♨️', name: 'Wärmflasche' },
+  blanket: { id: 'blanket', icon: '🧸', name: 'Kuscheln und Ruhe' },
+  bamboo: { id: 'bamboo', icon: '🎋', name: 'Bambus' },
+};
+
+// Der Panda (F-12) ist eine Figur mit eigenen Animationsnamen und läuft auf zwei Beinen
+const PANDA = {
+  key: 'Panda',
+  hide: ['Headband'],
+  anims: {
+    Gallop: 'Run',
+    Gallop_Jump: 'Jump',
+    Eating: 'Sitting_Eating',
+    Idle_HitReact_Left: 'HitReact',
+    Idle_HitReact_Right: 'HitReact',
+    Idle_2: 'Wave',
+    Idle_2_HeadLow: 'Sitting_Idle',
+  },
+};
+const ZOO_KEEPER = {
+  name: 'Zoowärterin Jule',
+  face: '👩‍🌾',
+  key: 'Clara_Casual',
+  height: 1.32,
+  tint: tintFor({ ...DEFAULT_LOOK, outfit: 'Casual', hair: '#c9773f', skin: '#f3cdb3', top: '#9fbf86', bottom: '#c9b48f', shoes: '#7d6e68' }),
 };
 
 /** Baut die Werkzeugliste der Untersuchung aus den Ergebnissen eines Falls. */
@@ -335,6 +361,128 @@ export const CASES = [
     ],
     reward: 10,
     bye: { pics: ['👋', '🐕'], text: 'Tschüss, Krümel! Lass es dir schmecken!' },
+  },
+  // ---------------------------------------------------------------- Panda-Baby Bao will nicht trinken (F-12)
+  {
+    id: 'bao',
+    call: { pics: ['📞', '🐼', '🍼'], text: 'Hallo, hier ist Jule vom Zoo! Unser Panda-Baby Bao will nicht trinken. Dürfen wir kommen?' },
+    owner: ZOO_KEEPER,
+    animal: { ...PANDA, name: 'Bao', height: 0.48, mood: 'tired' },
+    story: [
+      { pics: ['👋', '🐼'], text: 'Hallo, Frau Doktor! Ich komme aus dem Zoo. Das ist unser Panda-Baby Bao.' },
+      { pics: ['🐼', '🍼', '❌'], text: 'Bao will seit heute früh nicht trinken.' },
+      { pics: ['🐼', '😢'], text: 'Und er sitzt nur traurig in der Ecke.' },
+      { clara: true, pics: ['🩺', '🐼'], text: 'Oh, kleiner Bao! Ich schaue ganz vorsichtig nach.' },
+    ],
+    exam: {
+      stethoscope: { pics: ['🩺', '🌀', '❗'], text: 'Im Bauch grummelt und blubbert es!', flinch: true },
+      thermometer: { pics: ['🌡️', '✅'], text: '37,8 Grad: kein Fieber.' },
+      magnifier: { pics: ['🐾', '✅'], text: 'Fell, Augen und Pfoten: alles gut.' },
+      scale: { pics: ['⚖️', '🤏'], text: '4 Kilo: ein bisschen leicht für ein Panda-Baby.' },
+    },
+    afterExam: { pics: ['🩺', '🌀', '💡'], text: 'Baos Bauch grummelt ganz schön!' },
+    diagnosis: {
+      question: { pics: ['🐼', '❓'], text: 'Was hat Bao?' },
+      options: [
+        { id: 'tummy', icon: '🤢', name: 'Bauchweh' },
+        { id: 'fever', icon: '🤒', name: 'Fieber', hint: { pics: ['🌡️', '✅'], text: 'Das Thermometer sagt: kein Fieber. Was hat das Stethoskop gehört?' } },
+        { id: 'fleas', icon: '🐜', name: 'Flöhe', hint: { pics: ['🔍', '✅'], text: 'Im Fell ist nichts. Hör noch mal auf den Bauch!' } },
+      ],
+      correct: 'tummy',
+      success: { pics: ['🤢', '🐼', '✅'], text: 'Genau! Bao hat Bauchweh. Darum mag er nicht trinken.' },
+    },
+    tools: ['hotWaterBottle', 'blanket', 'syringe', 'shampoo'],
+    treatment: [
+      {
+        question: { pics: ['🤢', '➡️', '❓'], text: 'Was tut dem Bauch gut?' },
+        correct: 'hotWaterBottle',
+        success: { pics: ['♨️', '🐼', '✅'], text: 'Eine warme Flasche auf den Bauch. Schön warm!' },
+        hints: {
+          blanket: { pics: ['🧸', '☝️'], text: 'Kuscheln ist gut, aber erst braucht der Bauch Wärme.' },
+          syringe: { pics: ['💉', '🙅'], text: 'Keine Spritze nötig. Der Bauch braucht Wärme.' },
+          shampoo: { pics: ['🧴', '🙅'], text: 'Baden hilft nicht gegen Bauchweh.' },
+        },
+      },
+      {
+        question: { pics: ['🐼', '😴', '❓'], text: 'Und was braucht Bao jetzt?' },
+        correct: 'blanket',
+        success: { pics: ['🧸', '💤', '😊'], text: 'Kuscheln und Ruhe. Jetzt trinkt Bao wieder!' },
+        effect: { anim: 'Eating', duration: 2, rested: true },
+        hints: {
+          syringe: { pics: ['💉', '🙅'], text: 'Keine Spritze nötig. Bao ist müde.' },
+          shampoo: { pics: ['🧴', '🙅'], text: 'Baden muss Bao jetzt nicht. Er ist müde.' },
+        },
+      },
+    ],
+    afterTreatment: { pics: ['🐼', '🍼', '😊'], text: 'Bao trinkt wieder!' },
+    thanks: [
+      { pics: ['🐼', '🍼', '💖'], text: 'Schau, er trinkt schon wieder! Wie schön!' },
+      { pics: ['🙏', '🪙'], text: 'Vielen Dank, Frau Doktor! Das ist vom Zoo für dich.' },
+    ],
+    reward: 12,
+    bye: { pics: ['👋', '🐼'], text: 'Tschüss, kleiner Bao! Gute Besserung!' },
+  },
+
+  // ---------------------------------------------------------------- Panda-Mama Mei hat etwas im Auge (F-12)
+  {
+    id: 'mei',
+    call: { pics: ['📞', '🐼', '👁️'], text: 'Hallo, hier ist Jule vom Zoo! Unsere Panda-Mama Mei reibt sich ständig das Auge. Haben Sie Zeit?' },
+    owner: ZOO_KEEPER,
+    animal: { ...PANDA, name: 'Mei', height: 0.85, mood: 'scratch' },
+    story: [
+      { pics: ['👋', '🐼'], text: 'Hallo, Frau Doktor! Das ist Mei, Baos Mama.' },
+      { pics: ['🐼', '👁️', '😣'], text: 'Mei reibt sich die ganze Zeit das Auge.' },
+      { pics: ['👁️', '💧'], text: 'Und es tränt ganz doll.' },
+      { clara: true, pics: ['🔍', '🐼'], text: 'Arme Mei! Ich schaue mir das Auge an.' },
+    ],
+    exam: {
+      stethoscope: { pics: ['💓', '✅'], text: 'Herz und Atmung: alles gut.' },
+      thermometer: { pics: ['🌡️', '✅'], text: '38 Grad: kein Fieber.' },
+      magnifier: { pics: ['👁️', '🌾', '❗'], text: 'Im Auge steckt ein kleiner Grashalm!', flinch: true },
+      scale: { pics: ['⚖️', '✅'], text: '90 Kilo: genau richtig für eine Panda-Mama.' },
+    },
+    afterExam: { pics: ['🔍', '👁️', '💡'], text: 'Ich habe etwas in Meis Auge gefunden!' },
+    diagnosis: {
+      question: { pics: ['🐼', '❓'], text: 'Was hat Mei?' },
+      options: [
+        { id: 'thorn', icon: '🌵', name: 'Dorn in der Pfote', hint: { pics: ['🐾', '✅'], text: 'Die Pfoten sind in Ordnung. Was hat die Lupe im Auge gesehen?' } },
+        { id: 'eye', icon: '👁️', name: 'Etwas im Auge' },
+        { id: 'tummy', icon: '🤢', name: 'Bauchweh', hint: { pics: ['🩺', '✅'], text: 'Der Bauch ist ruhig. Mei reibt sich doch das Auge!' } },
+      ],
+      correct: 'eye',
+      success: { pics: ['👁️', '🌾', '✅'], text: 'Genau! Ein Grashalm ist im Auge.' },
+    },
+    tools: ['water', 'tweezers', 'plaster', 'bamboo'],
+    treatment: [
+      {
+        question: { pics: ['👁️', '🌾', '❓'], text: 'Wie bekommst du den Grashalm aus dem Auge?' },
+        correct: 'water',
+        success: { pics: ['💧', '👁️', '✅'], text: 'Mit Wasser ausgespült. Der Halm ist raus!' },
+        effect: { flinch: true },
+        hints: {
+          tweezers: { pics: ['🙅', '👁️'], text: 'Mit der Pinzette ans Auge ist zu gefährlich. Lieber ganz sanft ausspülen.' },
+          plaster: { pics: ['🩹', '🙅'], text: 'Ein Pflaster kommt nicht aufs Auge.' },
+          bamboo: { pics: ['🎋', '☝️'], text: 'Bambus gibt es gleich! Erst muss das Auge sauber werden.' },
+        },
+      },
+      {
+        question: { pics: ['🐼', '😊', '❓'], text: 'Was bekommt Mei zur Belohnung?' },
+        correct: 'bamboo',
+        success: { pics: ['🎋', '🐼', '😋'], text: 'Bambus, mmh! Das ist Meis Lieblingsessen.' },
+        effect: { anim: 'Eating', duration: 2 },
+        hints: {
+          tweezers: { pics: ['🙅'], text: 'Die Pinzette braucht Mei nicht mehr.' },
+          plaster: { pics: ['🩹', '🙅'], text: 'Mei hat keine Wunde. Was isst ein Panda am liebsten?' },
+        },
+      },
+    ],
+    afterTreatment: { pics: ['🐼', '👁️', '😊'], text: 'Meis Auge ist wieder klar!' },
+    thanks: [
+      { pics: ['🐼', '🎋', '💖'], text: 'Mei reibt sich gar nicht mehr. Danke!' },
+      { pics: ['🙏', '🪙'], text: 'Das ist vom Zoo für dich, Frau Doktor.' },
+    ],
+    reward: 12,
+    bye: { pics: ['👋', '🐼'], text: 'Tschüss, Mei! Grüß mir Bao!' },
   },
 ];
 

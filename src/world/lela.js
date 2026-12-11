@@ -26,8 +26,11 @@ export class Dog {
    * @param {number} opts.height
    * @param {number} [opts.keepDistance] so nah bleibt er bei seiner Person
    * @param {boolean} [opts.limp]        humpelt (Patient)
+   * @param {object}  [opts.anims]       andere Namen für Animationen (z. B. beim Panda: Gallop → Run)
+   * @param {string[]} [opts.hide]       Teile des Modells, die nicht gezeigt werden (z. B. Stirnband)
    */
-  constructor(scene, position, nav, { key, tint, height, keepDistance = 1.0, limp = false }) {
+  constructor(scene, position, nav, { key, tint, height, keepDistance = 1.0, limp = false, anims = {}, hide = [] }) {
+    this.anims = anims;
     this.nav = nav;
     this.keepDistance = keepDistance;
     this.startDistance = keepDistance + 0.6;
@@ -35,6 +38,10 @@ export class Dog {
     this.limpPhase = 0;
     this.root = new THREE.Group();
     this.model = spawn(key, { height, tint });
+    for (const name of hide) {
+      const part = this.model.getObjectByName(name);
+      if (part) part.visible = false;
+    }
     this.root.add(this.model);
     this.root.position.copy(position);
     scene.add(this.root);
@@ -57,7 +64,7 @@ export class Dog {
   }
 
   play(name, fade = 0.25) {
-    const next = this.actions[name];
+    const next = this.actions[this.anims[name] ?? name];
     if (!next || this.current === next) return;
     next.reset().play();
     if (this.current) next.crossFadeFrom(this.current, fade, false);
@@ -91,7 +98,8 @@ export class Dog {
       this.root.rotation.y = this.heading;
       this.model.rotation.z = 0;
       this.model.position.y = 0;
-      if (!this.current || this.current === this.actions.Walk || this.current === this.actions.Gallop || this.current === this.actions.Gallop_Jump) this.play(this.restAnim ?? 'Idle');
+      const moving = ['Walk', 'Gallop', 'Gallop_Jump'].map((n) => this.actions[this.anims[n] ?? n]);
+      if (!this.current || moving.includes(this.current)) this.play(this.restAnim ?? 'Idle');
       this.mixer.update(dt);
       return;
     }
