@@ -40,6 +40,10 @@ export class ShopVisit {
     const open = () => {
       this.clara.lookAt(this.keeper.position);
       this.keeper.lookAt(this.clara.position);
+      // F-21: Frau Lind begrüßt Clara und gestikuliert dabei kurz
+      this.keeper.setIdle('talk');
+      clearTimeout(this.talkTimer);
+      this.talkTimer = setTimeout(() => this.keeper.setIdle('idle'), 3000);
       showShop({
         categories: SHOP_CATEGORIES,
         items: SHOP_ITEMS,
@@ -60,6 +64,7 @@ export class ShopVisit {
             game.inventory[item.id] = (game.inventory[item.id] ?? 0) + 1;
           }
           save();
+          this.keeper.act('interact'); // reicht die Ware über den Tresen
           return true;
         },
         onClose: () => (this.busy = false),

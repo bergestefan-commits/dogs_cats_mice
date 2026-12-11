@@ -24,6 +24,13 @@ export async function loadModels(list, onProgress) {
   );
 }
 
+/** Kopie der Originalszene eines geladenen Modells (ohne Umfärben und Skalieren). */
+export function cloneTemplate(key) {
+  const t = templates.get(key);
+  if (!t) throw new Error(`Modell fehlt: ${key}`);
+  return cloneSkinned(t);
+}
+
 /** Animationen eines geladenen Modells (z. B. „Walk“, „Idle“), Namen ohne Präfix „Armature|“. */
 export function getAnimations(key) {
   return (animations.get(key) ?? []).map((clip) => {

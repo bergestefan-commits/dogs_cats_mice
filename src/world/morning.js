@@ -97,6 +97,7 @@ export class Morning {
     const bowl = this.home.spots.bowl;
     this.walkTo(bowl.clone().add(new THREE.Vector3(-0.1, 0, 0.5)), () => {
       this.clara.lookAt(bowl);
+      this.clara.act('pickUp'); // F-21: Clara bückt sich zum Napf
       this.home.kibble.visible = true;
       for (const k of this.home.kibble.children) k.visible = true;
       // Lela kommt zum Napf und frisst
@@ -134,6 +135,7 @@ export class Morning {
     const spot = l.clone().add(dir.normalize().multiplyScalar(0.55));
     this.walkTo(spot, () => {
       this.clara.lookAt(this.lela.position);
+      this.clara.act('kneel'); // F-21: Clara kniet sich zu Lela
       this.lela.heading = Math.atan2(this.clara.position.x - l.x, this.clara.position.z - l.z);
       this.lela.play('Idle_2_HeadLow', 0.2);
       let n = 0;

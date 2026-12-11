@@ -6,6 +6,7 @@ import { loadModels } from './core/assets.js';
 import { buildWorld, CLINIC_TILE, GRID, NATURE_MODELS, TILE, tileAt, tileCenter } from './world/world.js';
 import { CLINIC_MODELS, CLINIC_SIZE } from './world/clinic.js';
 import { Clara, CLARA_MODELS, POSE } from './world/clara.js';
+import { HUMAN_ANIM_MODELS } from './world/humanAnim.js';
 import { Lela, LELA_MODELS } from './world/lela.js';
 import { FirstCase, FIRST_CASE_MODELS } from './world/firstCase.js';
 import { isDialogOpen } from './ui/dialog.js';
@@ -53,7 +54,7 @@ scene.add(sun);
 
 const loading = document.getElementById('loading');
 try {
-  await loadModels([...NATURE_MODELS, ...CLINIC_MODELS, ...CLARA_MODELS, ...LELA_MODELS, ...FIRST_CASE_MODELS, ...FURNITURE_MODELS], (p) => {
+  await loadModels([...NATURE_MODELS, ...CLINIC_MODELS, ...CLARA_MODELS, ...HUMAN_ANIM_MODELS, ...LELA_MODELS, ...FIRST_CASE_MODELS, ...FURNITURE_MODELS], (p) => {
     loading.textContent = `Lädt … ${Math.round(p * 100)} %`;
   });
 } catch (err) {

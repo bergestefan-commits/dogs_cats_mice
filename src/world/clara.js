@@ -3,10 +3,11 @@ import { spawn } from '../core/assets.js';
 import { buildCoat, DEFAULT_LOOK, LOOK_MODELS, tintFor } from './look.js';
 import { buildExtras } from './extras.js';
 import { game } from '../core/save.js';
+import { humanClips, WALK_SPEED_PER_HEIGHT } from './humanAnim.js';
 
 // Menschen im Spiel (Clara ab F4, Tierbesitzer ab F6).
-// Modelle: Quaternius Ultimate Modular Women/Men (CC0). Sie haben keine Animationen,
-// darum bewegen wir Arme und Beine selbst (prozedural).
+// Modelle: Quaternius Ultimate Modular Women/Men (CC0). Sie haben selbst keine Animationen;
+// seit F-21 bekommen sie die Bewegungen aus der Universal Animation Library (siehe humanAnim.js).
 
 export const CLARA_MODELS = LOOK_MODELS;
 
@@ -30,7 +31,6 @@ export class Person {
 
     this.path = [];
     this.heading = 0;
-    this.walkPhase = 0;
     this.walkBlend = 0;
     this.time = 0;
     this.onArrive = null;
@@ -50,6 +50,45 @@ export class Person {
     this.rest = {};
     for (const [name, bone] of Object.entries(this.bones)) this.rest[name] = bone.quaternion.clone();
     this.root.rotation.y = heading;
+
+    // Bewegungen (F-21): Stehen und Gehen laufen immer mit und werden überblendet
+    this.mixer = new THREE.AnimationMixer(this.model);
+    this.clips = humanClips(key);
+    this.actions = {};
+    for (const [name, clip] of Object.entries(this.clips)) this.actions[name] = this.mixer.clipAction(clip);
+    this.idleName = this.idleName ?? 'idle';
+    for (const name of ['idle', 'walk', 'talk']) {
+      const a = this.actions[name];
+      a.play();
+      a.setEffectiveWeight(0);
+    }
+    this.oneShot = null;
+    this.mixer.addEventListener('finished', (e) => {
+      if (e.action !== this.oneShot?.action) return;
+      const done = this.oneShot.onDone;
+      e.action.fadeOut(0.25);
+      this.oneShot = null;
+      done?.();
+    });
+  }
+
+  /** Ruhe-Bewegung wechseln: 'idle' (stehen) oder 'talk' (beim Erzählen gestikulieren). */
+  setIdle(name) {
+    this.idleName = this.actions[name] ? name : 'idle';
+  }
+
+  /** Einmalige Bewegung abspielen, z. B. 'interact', 'pickUp', 'kneel'. */
+  act(name, { onDone, speed = 1 } = {}) {
+    const a = this.actions[name];
+    if (!a) return onDone?.();
+    if (this.oneShot) this.oneShot.action.fadeOut(0.15);
+    a.reset();
+    a.setLoop(THREE.LoopOnce, 1);
+    a.clampWhenFinished = true;
+    a.timeScale = speed;
+    a.setEffectiveWeight(1);
+    a.fadeIn(0.2).play();
+    this.oneShot = { action: a, onDone };
   }
 
   get position() {
@@ -93,34 +132,24 @@ export class Person {
         diff = Math.atan2(Math.sin(diff), Math.cos(diff));
         this.heading += diff * Math.min(1, TURN_SPEED * dt);
       }
-      this.walkPhase += dt * this.speed * 4.2;
     }
     this.walkBlend += ((this.path.length ? 1 : 0) - this.walkBlend) * Math.min(1, dt * 8);
     this.root.rotation.y = this.heading;
-    this.pose();
+    this.pose(dt);
   }
 
-  /** Arme runter, beim Laufen Arme und Beine schwingen, im Stehen leicht atmen. */
-  pose() {
-    const b = this.bones;
+  /** Stehen, Gehen und Erzählen je nach Lage überblenden und die Bewegungen weiterlaufen lassen. */
+  pose(dt = 0) {
     const w = this.walkBlend;
-    const s = Math.sin(this.walkPhase);
-    const set = (name, x = 0, y = 0, z = 0) => {
-      const bone = b[name];
-      if (!bone) return;
-      bone.quaternion.copy(this.rest[name]).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z)));
-    };
-    const breathe = Math.sin(this.time * 2) * 0.02 * (1 - w);
-    set('UpperArmL', ...ARM_DOWN_L(s * 0.35 * w));
-    set('UpperArmR', ...ARM_DOWN_R(s * 0.35 * w));
-    set('LowerArmL', ...ELBOW_L(0.15 + 0.15 * w));
-    set('LowerArmR', ...ELBOW_R(0.15 + 0.15 * w));
-    set('UpperLegL', ...LEG(s * 0.35 * w));
-    set('UpperLegR', ...LEG(-s * 0.35 * w));
-    set('LowerLegL', ...KNEE(Math.max(0, -s) * 0.5 * w));
-    set('LowerLegR', ...KNEE(Math.max(0, s) * 0.5 * w));
-    set('Chest', breathe, 0, 0);
-    this.model.position.y = Math.abs(Math.cos(this.walkPhase)) * 0.03 * w;
+    const base = 1 - (this.oneShot ? this.oneShot.action.getEffectiveWeight() : 0);
+    for (const name of ['idle', 'talk']) {
+      this.actions[name].setEffectiveWeight(name === this.idleName ? (1 - w) * base : 0);
+    }
+    this.actions.walk.setEffectiveWeight(w * base);
+    // Schrittlänge passt zur Laufgeschwindigkeit, damit die Füße nicht rutschen;
+    // nach oben begrenzt, damit die Beine bei Clara nicht hektisch wirken
+    this.actions.walk.timeScale = Math.min(2.2, this.speed / (WALK_SPEED_PER_HEIGHT * this.height));
+    this.mixer.update(dt);
   }
 }
 
@@ -145,13 +174,5 @@ export class Clara extends Person {
   }
 }
 
-// Achsen der Quaternius-Knochen (durch Ausprobieren bestimmt)
-// x senkt den Arm aus der T-Haltung, z schwingt ihn vor und zurück
-// (bei beiden Armen gleiches Vorzeichen = gegenläufig, wie beim Gehen)
+// Früher für die Arm-Haltung per Code gebraucht; bleibt für Tests im Browser erreichbar
 export const POSE = { armL: [-1.3, 0, 0], armR: [-1.3, 0, 0] };
-const ARM_DOWN_L = (swing) => [POSE.armL[0], POSE.armL[1], POSE.armL[2] + swing];
-const ARM_DOWN_R = (swing) => [POSE.armR[0], POSE.armR[1], POSE.armR[2] + swing];
-const ELBOW_L = (bend) => [-bend, 0, 0];
-const ELBOW_R = (bend) => [-bend, 0, 0];
-const LEG = (swing) => [swing, 0, 0];
-const KNEE = (bend) => [-bend, 0, 0];
