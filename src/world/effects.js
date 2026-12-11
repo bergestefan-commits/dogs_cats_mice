@@ -54,3 +54,36 @@ export class Hearts {
     });
   }
 }
+
+/**
+ * Sprechblase über dem Kopf: zeigt, dass jemand etwas erzählen möchte („!“)
+ * oder dass das Telefon klingelt (F-11: „📞“).
+ */
+export function makeHint(symbol = '!') {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff8ee';
+  g.strokeStyle = '#f2a9a2';
+  g.lineWidth = 8;
+  g.beginPath();
+  g.arc(64, 56, 44, 0, Math.PI * 2);
+  g.fill();
+  g.stroke();
+  g.beginPath();
+  g.moveTo(50, 96);
+  g.lineTo(64, 122);
+  g.lineTo(74, 96);
+  g.fill();
+  g.fillStyle = '#d9776d';
+  g.font = symbol === '!' ? 'bold 64px "Trebuchet MS", sans-serif' : '52px sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(symbol, 64, symbol === '!' ? 60 : 58);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
+  sprite.scale.setScalar(0.55);
+  sprite.renderOrder = 10;
+  return sprite;
+}
