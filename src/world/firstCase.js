@@ -5,6 +5,7 @@ import { showDialog } from '../ui/dialog.js';
 import { showExam } from '../ui/exam.js';
 import { showChoice, TWEEZERS_SVG } from '../ui/choice.js';
 import { addCoins } from '../ui/coins.js';
+import { Hearts } from './effects.js';
 
 // Erster Fall: Herr Sommer kommt mit seinem humpelnden Hund Bello in die Praxis (F6),
 // Clara untersucht ihn (F7), wählt die Diagnose und behandelt ihn (F8),
@@ -151,31 +152,6 @@ function makeHint() {
   return sprite;
 }
 
-let heartTexture = null;
-
-/** Herzchen über Bello, wenn er sich freut (F9). */
-function makeHeart() {
-  if (!heartTexture) {
-    const c = document.createElement('canvas');
-    c.width = c.height = 64;
-    const g = c.getContext('2d');
-    g.fillStyle = '#f28b9b';
-    g.beginPath();
-    g.moveTo(32, 56);
-    g.bezierCurveTo(4, 36, 6, 10, 22, 10);
-    g.bezierCurveTo(28, 10, 32, 16, 32, 20);
-    g.bezierCurveTo(32, 16, 36, 10, 42, 10);
-    g.bezierCurveTo(58, 10, 60, 36, 32, 56);
-    g.fill();
-    heartTexture = new THREE.CanvasTexture(c);
-    heartTexture.colorSpace = THREE.SRGBColorSpace;
-  }
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: heartTexture, transparent: true, depthTest: false }));
-  sprite.scale.setScalar(0.3);
-  sprite.renderOrder = 10;
-  return sprite;
-}
-
 export class FirstCase {
   /**
    * @param {object} world  { scene, nav, clinic, clara, start }
@@ -183,14 +159,15 @@ export class FirstCase {
   constructor({ scene, nav, clinic, clara, start }) {
     this.scene = scene;
     this.start = start.clone();
-    this.hearts = [];
+    this.hearts = new Hearts(scene);
     /** Weltpunkt → Bildschirmpunkt, setzt main.js (für die fliegenden Münzen) */
     this.toScreen = null;
     this.nav = nav;
     this.clinic = clinic;
     this.clara = clara;
     this.state = 'waitingToArrive';
-    this.timer = 2.5; // kurz nach dem Start kommen sie
+    this.timer = 2.5; // kurz nachdem Clara in der Praxis ist, kommen sie
+    this.started = false;
     this.onStateChange = null;
 
     this.owner = new Person(scene, start, { key: 'Owner', height: 1.38, tint: OWNER_TINT, speed: 1.4 });
@@ -232,20 +209,9 @@ export class FirstCase {
     // Hinweis-Blase wippt
     this.hint.position.y = 1.85 + Math.sin(this.time * 3) * 0.06;
     this.belloHint.position.y = 1.0 + Math.sin(this.time * 3) * 0.06;
-    // Herzchen steigen auf und verblassen
-    for (const h of this.hearts) {
-      h.t += dt;
-      h.sprite.position.y += dt * 0.6;
-      h.sprite.material.opacity = Math.max(0, 1 - h.t / 1.6);
-    }
-    this.hearts = this.hearts.filter((h) => {
-      if (h.t < 1.6) return true;
-      this.scene.remove(h.sprite);
-      h.sprite.material.dispose();
-      return false;
-    });
+    this.hearts.update(dt);
 
-    if (this.state === 'waitingToArrive') {
+    if (this.state === 'waitingToArrive' && this.started) {
       this.timer -= dt;
       if (this.timer <= 0) this.arrive();
     }
@@ -382,10 +348,7 @@ export class FirstCase {
   }
 
   spawnHeart() {
-    const sprite = makeHeart();
-    sprite.position.copy(this.bello.position).add(new THREE.Vector3((Math.random() - 0.5) * 0.4, 0.8, 0));
-    this.scene.add(sprite);
-    this.hearts.push({ sprite, t: 0 });
+    this.hearts.spawn(this.bello.position.clone().setY(0.8));
   }
 
   /** Herr Sommer bedankt sich, die Münzen fliegen zu Clara. */
