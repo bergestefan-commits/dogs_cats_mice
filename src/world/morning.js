@@ -1,11 +1,17 @@
 import * as THREE from 'three';
 import { showDialog } from '../ui/dialog.js';
 import { Hearts } from './effects.js';
+import { game, save } from '../core/save.js';
 
 // Der Tag beginnt zu Hause (F-13): Lela füttern und streicheln, dann ab in die Praxis.
 
-const GREETING = [
-  { who: 'Clara', face: '👩‍⚕️', pics: ['☀️', '🏡', '🐕'], text: 'Guten Morgen, Lela! Hast du Hunger?' },
+const greeting = (day) => [
+  {
+    who: 'Clara',
+    face: '👩‍⚕️',
+    pics: ['☀️', '🏡', '🐕'],
+    text: day > 1 ? `Tag ${day}! Guten Morgen, Lela! Hast du Hunger?` : 'Guten Morgen, Lela! Hast du Hunger?',
+  },
 ];
 const FED = [{ who: 'Clara', face: '👩‍⚕️', pics: ['🥣', '😋'], text: 'Lecker, oder? Jetzt noch kuscheln!' }];
 const PETTED_FIRST = [{ who: 'Clara', face: '👩‍⚕️', pics: ['🤚', '🐕', '💖'], text: 'Du bist die Beste, Lela!' }];
@@ -28,10 +34,11 @@ function makeGuide() {
 export class Morning {
   constructor({ scene, home, clara, lela, nav, guideAt }) {
     Object.assign(this, { home, clara, lela, nav });
-    this.fed = false;
-    this.petted = false;
+    // Stand von heute (F-14): was schon erledigt ist, bleibt erledigt
+    this.fed = game.today.fed;
+    this.petted = game.today.petted;
     this.busy = false;
-    this.done = false;
+    this.done = this.fed && this.petted;
     this.time = 0;
     this.hearts = new Hearts(scene);
     this.guide = makeGuide();
@@ -45,9 +52,13 @@ export class Morning {
   }
 
   start() {
+    if (this.done) {
+      // Morgen schon erledigt: gleich weiter (Weg zur Praxis zeigt der Tagesablauf)
+      return;
+    }
     this.busy = true;
     this.lela.turnTowards(Math.atan2(this.clara.position.x - this.lela.position.x, this.clara.position.z - this.lela.position.z), 1);
-    showDialog(GREETING, () => {
+    showDialog(greeting(game.day), () => {
       this.busy = false;
       this.tasksEl.classList.add('show');
     });
@@ -102,6 +113,8 @@ export class Morning {
             this.lela.play('Idle', 0.3);
             this.lela.stay = false;
             this.fed = true;
+            game.today.fed = true;
+            save();
             this.renderTasks();
             this.hearts.spawn(this.lela.position.clone().setY(0.8));
             this.afterTask(FED);
@@ -131,6 +144,8 @@ export class Morning {
           this.lela.play('Idle', 0.3);
           this.lela.stay = false;
           this.petted = true;
+          game.today.petted = true;
+          save();
           this.renderTasks();
           this.afterTask(this.fed ? null : PETTED_FIRST);
         }

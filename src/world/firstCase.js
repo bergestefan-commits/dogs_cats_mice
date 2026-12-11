@@ -6,6 +6,7 @@ import { showExam } from '../ui/exam.js';
 import { showChoice, TWEEZERS_SVG } from '../ui/choice.js';
 import { addCoins } from '../ui/coins.js';
 import { Hearts } from './effects.js';
+import { game, save } from '../core/save.js';
 
 // Erster Fall: Herr Sommer kommt mit seinem humpelnden Hund Bello in die Praxis (F6),
 // Clara untersucht ihn (F7), wählt die Diagnose und behandelt ihn (F8),
@@ -190,6 +191,14 @@ export class FirstCase {
     this.bello.root.add(this.belloHint);
     this.makePawProps();
     this.time = 0;
+
+    // Heute schon behandelt? Dann kommen die beiden heute nicht mehr (F-14)
+    if (game.today.cases.includes('bello')) {
+      this.started = true;
+      this.state = 'done';
+      this.owner.root.visible = false;
+      this.bello.root.visible = false;
+    }
   }
 
   setState(state) {
@@ -370,6 +379,9 @@ export class FirstCase {
       this.bello.root.visible = false;
       this.setState('done');
     };
+    // Fall erledigt: für heute merken (F-14)
+    if (!game.today.cases.includes('bello')) game.today.cases.push('bello');
+    save();
     if (path) this.owner.walkPath(path, gone);
     else gone();
   }

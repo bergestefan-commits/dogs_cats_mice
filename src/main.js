@@ -15,6 +15,7 @@ import { initCoins } from './ui/coins.js';
 import { isCreatorOpen, showCreator } from './ui/creator.js';
 import { DEFAULT_LOOK, loadLook, saveLook } from './world/look.js';
 import { Morning } from './world/morning.js';
+import { DayCycle } from './world/dayCycle.js';
 
 const container = document.getElementById('game');
 
@@ -147,6 +148,7 @@ renderer.setAnimationLoop(() => {
   // Während Clara angezogen wird, wartet der Fall
   if (!isCreatorOpen()) firstCase.update(dt);
   morning.update(dt);
+  day?.update(dt);
   // Sobald Clara die Praxis betritt, kommt der erste Patient
   if (!firstCase.started) {
     const t = tileAt(clara.position);
@@ -230,11 +232,16 @@ creatorBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
 creatorBtn.addEventListener('click', openCreator);
 document.body.appendChild(creatorBtn);
 const morning = new Morning({ scene, home, clara, lela, nav, guideAt: clinic.spots.door });
+const day = new DayCycle({ scene, home, clara, firstCase, morning });
+const startDay = () => {
+  morning.start();
+  day.start();
+};
 // Erster Start: erst Clara anziehen, dann beginnt der Morgen
-if (!savedLook) openCreator(() => morning.start());
-else morning.start();
+if (!savedLook) openCreator(startDay);
+else startDay();
 
 loading.classList.add('hidden');
 
 // Für Tests im Browser
-window.__game = { scene, iso, renderer, clara, lela, nav, clinic, home, POSE, firstCase, morning, openCreator };
+window.__game = { scene, iso, renderer, clara, lela, nav, clinic, home, POSE, firstCase, morning, day, openCreator };
