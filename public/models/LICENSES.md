@@ -6,6 +6,7 @@ Wir nennen die Urheber trotzdem gern.
 | Ordner | Paket | Urheber | Lizenz | Quelle |
 | --- | --- | --- | --- | --- |
 | `nature/` | Ultimate Nature Pack | Quaternius | CC0 1.0 | https://quaternius.com/packs/ultimatenature.html |
+| `characters/` | Ultimate Modular Women Pack | Quaternius | CC0 1.0 | https://quaternius.com/packs/ultimatemodularwomen.html |
 | `interior/` | Ultimate House Interior Pack | Quaternius | CC0 1.0 | https://quaternius.com/packs/ultimatehomeinterior.html |
 
 Die Farben werden im Spiel per Code pastellig umgefärbt (`src/core/palette.js`), die Dateien selbst sind unverändert.

@@ -5,6 +5,7 @@ import { PALETTE } from './core/palette.js';
 import { loadModels } from './core/assets.js';
 import { buildWorld, CLINIC_TILE, GRID, NATURE_MODELS, TILE, tileAt, tileCenter } from './world/world.js';
 import { CLINIC_MODELS, CLINIC_SIZE } from './world/clinic.js';
+import { Clara, CLARA_MODELS, POSE } from './world/clara.js';
 
 const container = document.getElementById('game');
 
@@ -37,7 +38,7 @@ scene.add(sun);
 
 const loading = document.getElementById('loading');
 try {
-  await loadModels([...NATURE_MODELS, ...CLINIC_MODELS], (p) => {
+  await loadModels([...NATURE_MODELS, ...CLINIC_MODELS, ...CLARA_MODELS], (p) => {
     loading.textContent = `Lädt … ${Math.round(p * 100)} %`;
   });
 } catch (err) {
@@ -45,7 +46,11 @@ try {
   loading.textContent = 'Das Spiel konnte nicht geladen werden. Bitte Seite neu laden.';
   throw err;
 }
-const { marker } = buildWorld(scene);
+const { marker, nav, clinic } = buildWorld(scene);
+
+// Clara startet in der Praxis, im Empfang
+const clara = new Clara(scene, clinic.spots.reception.clone().add(new THREE.Vector3(-0.4, 0, 0.9)));
+let followCamera = false;
 
 const half = (GRID * TILE) / 2 - 2;
 const iso = new IsoCamera({
@@ -63,11 +68,20 @@ iso.update();
 
 let markerFade = 0;
 new PointerInput(renderer.domElement, iso, {
+  // Tippen/Klicken: Clara läuft dorthin (um Hindernisse herum)
   onTap(point) {
-    const tile = tileAt(point);
-    if (!tile) return;
-    marker.position.copy(tileCenter(tile.ix, tile.iz)).setY(0.02);
+    if (!tileAt(point)) return;
+    const path = nav.findPath(clara.position, point);
+    if (!path) return;
+    const goal = path[path.length - 1];
+    marker.position.set(goal.x, 0.02, goal.z);
     markerFade = 1;
+    clara.walkPath(path);
+    followCamera = true;
+  },
+  // Wer die Ansicht selbst verschiebt, bekommt die Kamera zurück
+  onPan() {
+    followCamera = false;
   },
 });
 
@@ -82,7 +96,16 @@ resize();
 
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
-  const dt = clock.getDelta();
+  const dt = Math.min(clock.getDelta(), 0.1);
+  clara.update(dt);
+  if (followCamera) {
+    // Kamera gleitet sanft hinter Clara her
+    const k = 1 - Math.exp(-dt * 2.5);
+    iso.target.x += (clara.position.x - iso.target.x) * k;
+    iso.target.z += (clara.position.z - iso.target.z) * k;
+    iso.update();
+    if (!clara.isWalking && iso.target.distanceTo(clara.position.clone().setY(0)) < 0.05) followCamera = false;
+  }
   if (markerFade > 0) {
     markerFade = Math.max(0, markerFade - dt * 0.8);
     marker.material.opacity = markerFade;
@@ -94,4 +117,4 @@ renderer.setAnimationLoop(() => {
 loading.classList.add('hidden');
 
 // Für Tests im Browser
-window.__game = { scene, iso, renderer };
+window.__game = { scene, iso, renderer, clara, nav, clinic, POSE };

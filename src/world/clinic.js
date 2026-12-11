@@ -37,10 +37,12 @@ function wall(group, axis, from, to, height, material, trimMat, y0 = 0) {
   const w = box(axis === 'x' ? len : WALL_T, height, axis === 'x' ? WALL_T : len, material, 0.02);
   const mid = (from + to) / 2;
   w.position.set(axis === 'x' ? mid : WALL_T / 2, y0 + height / 2, axis === 'x' ? WALL_T / 2 : mid);
+  w.userData.walkable = y0 > 0; // Sturz über der Tür: drunter darf man durch
   group.add(w);
   // Abschlussleiste oben
   const t = box(axis === 'x' ? len : WALL_T + 0.06, 0.08, axis === 'x' ? WALL_T + 0.06 : len, trimMat, 0.02);
   t.position.set(w.position.x, y0 + height + 0.04, w.position.z);
+  t.userData.walkable = y0 > 0;
   group.add(t);
 }
 
@@ -105,12 +107,17 @@ function floor(group, x0, x1, z0, z1, color) {
   const f = box(x1 - x0, 0.06, z1 - z0, mat(color), 0.01);
   f.position.set((x0 + x1) / 2, 0.03, (z0 + z1) / 2);
   f.castShadow = false;
+  f.userData.walkable = true;
   group.add(f);
 }
+
+// Darüber oder hindurch darf Clara laufen (alles andere ist ein Hindernis)
+const WALKABLE = new Set(['Carpet_Round', 'Door_1', 'Window_Large1', 'Window_Small1']);
 
 /** Platziert ein Modell im Praxis-Raum. rot = Drehung in Vierteln (0…3). */
 function put(group, key, x, z, opts, rot = 0, y = 0) {
   const m = spawn(key, opts);
+  m.userData.walkable = WALKABLE.has(key);
   m.position.set(x, y + 0.06, z);
   m.rotation.y = (rot * Math.PI) / 2;
   group.add(m);
@@ -195,11 +202,16 @@ export function buildClinic(scene, origin) {
   sign.position.set(1.6, WALL_H + 0.5, WALL_T + 0.02);
   const signBack = box(2.5, 0.85, 0.08, trimMat, 0.04);
   signBack.position.set(1.6, WALL_H + 0.5, WALL_T - 0.03);
+  sign.userData.walkable = true;
+  signBack.userData.walkable = true;
   g.add(signBack, sign);
 
   scene.add(g);
+  g.updateMatrixWorld(true);
   return {
     group: g,
+    // Hindernisse für die Wegfindung
+    obstacles: g.children.filter((o) => !o.userData.walkable),
     spots: {
       door: new THREE.Vector3((DOOR.from + DOOR.to) / 2, 0, 0.6).add(origin),
       reception: new THREE.Vector3(2.1, 0, 1.25).add(origin),

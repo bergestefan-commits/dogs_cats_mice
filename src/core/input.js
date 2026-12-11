@@ -10,7 +10,8 @@ const TAP_MAX_TIME = 450; // Millisekunden
  * - Kurzes Tippen / Klicken meldet den Punkt auf dem Boden (onTap)
  */
 export class PointerInput {
-  constructor(element, isoCam, { onTap } = {}) {
+  constructor(element, isoCam, { onTap, onPan } = {}) {
+    this.onPan = onPan;
     this.el = element;
     this.iso = isoCam;
     this.onTap = onTap;
@@ -59,9 +60,11 @@ export class PointerInput {
     if (this.pointers.size === 1) {
       const a = this.groundPoint(prev.x, prev.y);
       const b = this.groundPoint(next.x, next.y);
-      if (a && b) this.iso.panBy(a.x - b.x, a.z - b.z);
-      if (this.tapCandidate && Math.hypot(next.x - this.tapCandidate.x, next.y - this.tapCandidate.y) > TAP_MAX_MOVE) {
+      const dragging = !this.tapCandidate || Math.hypot(next.x - this.tapCandidate.x, next.y - this.tapCandidate.y) > TAP_MAX_MOVE;
+      if (dragging) {
+        if (a && b) this.iso.panBy(a.x - b.x, a.z - b.z);
         this.tapCandidate = null;
+        this.onPan?.();
       }
     }
     this.pointers.set(e.pointerId, next);
