@@ -1,0 +1,79 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MATERIAL_COLORS } from './palette.js';
+
+// Alle Modelle liegen in public/models/ (Lizenzen: public/models/LICENSES.md).
+const BASE = `${import.meta.env.BASE_URL}models/`;
+
+const loader = new GLTFLoader();
+const templates = new Map();
+const materialCache = new Map();
+
+/** Lädt eine Liste von Modellen ({ key, file }) und meldet den Fortschritt (0…1). */
+export async function loadModels(list, onProgress) {
+  let done = 0;
+  await Promise.all(
+    list.map(async ({ key, file }) => {
+      const gltf = await loader.loadAsync(BASE + file);
+      templates.set(key, gltf.scene);
+      onProgress?.(++done / list.length);
+    }),
+  );
+}
+
+/**
+ * Pastell-Version einer Farbe: heller, etwas weniger gesättigt, leicht ins Warme gezogen.
+ * Wird für Materialien genutzt, die nicht in MATERIAL_COLORS stehen.
+ */
+export function pastelize(color) {
+  const hsl = {};
+  color.getHSL(hsl);
+  const out = new THREE.Color().setHSL(hsl.h, Math.min(hsl.s, 0.45) * 0.85, 0.72 + hsl.l * 0.2);
+  return out.lerp(new THREE.Color('#ffe9d6'), 0.12);
+}
+
+function pastelMaterial(original, tint) {
+  const name = original.name.replace(/\.\d+$/, ''); // „Green.001“ → „Green“
+  const key = `${name}|${tint?.[name] ?? ''}`;
+  if (!materialCache.has(key)) {
+    const hex = tint?.[name] ?? MATERIAL_COLORS[name];
+    const color = hex ? new THREE.Color(hex) : pastelize(original.color);
+    materialCache.set(
+      key,
+      new THREE.MeshStandardMaterial({ name, color, roughness: 0.92, metalness: 0, side: original.side }),
+    );
+  }
+  return materialCache.get(key);
+}
+
+/**
+ * Erzeugt eine Kopie eines geladenen Modells: Pastell-Farben, Schatten an,
+ * auf die gewünschte Höhe skaliert und mit dem Fuß auf y = 0.
+ * @param {string} key
+ * @param {object} opts
+ * @param {number} opts.height  Höhe in Welt-Einheiten (1 = ein Feld)
+ * @param {object} [opts.tint]  Farben für einzelne Materialien, z. B. { Green: '#f5c4cf' }
+ */
+export function spawn(key, { height = 1, tint } = {}) {
+  const template = templates.get(key);
+  if (!template) throw new Error(`Modell fehlt: ${key}`);
+  const model = template.clone(true);
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    o.material = Array.isArray(o.material) ? o.material.map((m) => pastelMaterial(m, tint)) : pastelMaterial(o.material, tint);
+    o.castShadow = true;
+    o.receiveShadow = true;
+  });
+
+  const box = new THREE.Box3().setFromObject(model);
+  const size = box.getSize(new THREE.Vector3());
+  const scale = height / size.y;
+  model.scale.multiplyScalar(scale);
+  const center = box.getCenter(new THREE.Vector3());
+
+  // In eine Gruppe packen, damit Position/Drehung von außen einfach bleiben.
+  const holder = new THREE.Group();
+  model.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+  holder.add(model);
+  return holder;
+}
