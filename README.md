@@ -20,6 +20,7 @@ Das Spiel läuft im Browser auf Tablet, Handy und Computer.
 - **F-17 Charakter erstellen:** Beim ersten Start (und jederzeit über den Knopf 👩‍⚕️ oben links) zoomt die Kamera an Clara heran. Unten gibt es vier Reiter: Haare (Farbe), Haut, Kleidung (Hose & Shirt, Kleid oder Schick, jeweils mit eigener Frisur, und Farben) und Kittel (ohne oder sechs Pastellfarben). Jede Änderung sieht man sofort. Das Aussehen bleibt im Browser gespeichert.
 - **F-13 Zuhause auf dem Land:** Der Tag beginnt vor Claras Häuschen (oben links auf der Karte, Weg zum großen Weg). Oben zeigt eine kleine Liste die Morgenaufgaben: Napf antippen – Clara füllt Futter ein, Lela frisst. Lela antippen – Clara streichelt sie, Herzchen steigen auf. Danach leuchtet ein Ring vor der Praxistür, und sobald Clara die Praxis betritt, kommt Herr Sommer mit Bello.
 - **F-14 Spielstand:** Münzen, Aussehen, erledigte Morgenaufgaben, behandelte Fälle und der Tageszähler liegen zusammen im Browser (`hkm.save`). Wer das Spiel schließt, macht am selben Tag weiter. Nach dem Fall ist Feierabend: Ein Ring zeigt zur Haustür, dort sagt Clara „Gute Nacht“, und es beginnt Tag 2 mit einem neuen Morgen.
+- **F-15 Dorfladen:** Links unten steht ein Marktstand mit gestreiftem Dach, Frau Lind verkauft dort. Stand oder Frau Lind antippen: Clara geht hin, das Ladenmenü öffnet sich mit drei Reitern (Futter, Spielzeug, Medizin, je vier Sachen für 2–8 Münzen). Gekauftes kommt in Claras Tasche (Spielstand) und zeigt „×1, ×2 …“. Reichen die Münzen nicht, sagt Frau Lind freundlich, wie viele noch fehlen.
 
 ## Starten
 

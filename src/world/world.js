@@ -5,6 +5,7 @@ import { spawn } from '../core/assets.js';
 import { buildClinic, CLINIC_SIZE } from './clinic.js';
 import { NavGrid } from './nav.js';
 import { buildHome, HOME_TILE, inHomeArea, isHomePath } from './home.js';
+import { buildShop, SHOP_TILE, inShopArea, isShopPath } from './shop.js';
 
 export const TILE = 1;
 export const GRID = 20; // 20 × 20 Felder
@@ -37,6 +38,7 @@ const inClinicArea = (ix, iz) =>
 function isPath(ix, iz) {
   if (ix === CLINIC_TILE.ix + 1 && iz === CLINIC_TILE.iz - 1) return true; // Weg zur Praxistür
   if (isHomePath(ix, iz)) return true; // Weg zu Claras Haustür
+  if (isShopPath(ix, iz)) return true; // Weg zum Dorfladen
 
   // Ein Weg-Kreuz als Platzhalter, bis die echten Orte kommen.
   return ix === 9 || ix === 10 ? iz >= 3 && iz <= 16 : (iz === 9 || iz === 10) && ix >= 3 && ix <= 16;
@@ -67,7 +69,7 @@ function place(scene, model, ix, iz, rand, jitter = 0.25) {
 function placeNature(scene, rand) {
   const obstacles = [];
   const used = new Set();
-  const free = (ix, iz) => !isPath(ix, iz) && !inClinicArea(ix, iz) && !inHomeArea(ix, iz) && !used.has(`${ix},${iz}`);
+  const free = (ix, iz) => !isPath(ix, iz) && !inClinicArea(ix, iz) && !inHomeArea(ix, iz) && !inShopArea(ix, iz) && !used.has(`${ix},${iz}`);
   const take = (ix, iz) => used.add(`${ix},${iz}`);
 
   // Bäume: vor allem am Rand, damit die Mitte für Praxis und Haus frei bleibt
@@ -118,7 +120,7 @@ function placeNature(scene, rand) {
     for (let k = 0; k < n; k++) {
       const ix = Math.floor(rand() * GRID);
       const iz = Math.floor(rand() * GRID);
-      if (isPath(ix, iz) || inClinicArea(ix, iz) || inHomeArea(ix, iz)) continue;
+      if (isPath(ix, iz) || inClinicArea(ix, iz) || inHomeArea(ix, iz) || inShopArea(ix, iz)) continue;
       const tint = key === 'Flowers' ? pick(rand, flowerTints) : undefined;
       const m = place(scene, spawn(key, { height: h * (0.8 + rand() * 0.4), tint }), ix, iz, rand, 0.8);
       if (SOLID_SMALL.has(key)) obstacles.push({ object: m });
@@ -164,6 +166,8 @@ export function buildWorld(scene) {
   const clinic = buildClinic(scene, corner);
   const homeCorner = tileCenter(HOME_TILE.ix, HOME_TILE.iz).add(new THREE.Vector3(-TILE / 2, 0, -TILE / 2));
   const home = buildHome(scene, homeCorner);
+  const shopCorner = tileCenter(SHOP_TILE.ix, SHOP_TILE.iz).add(new THREE.Vector3(-TILE / 2, 0, -TILE / 2));
+  const shop = buildShop(scene, shopCorner);
 
   // Laufgitter: Bäume (nur Stamm), Büsche, Steine, Wände und Möbel sperren
   const nav = new NavGrid(GRID * TILE, 0.25);
@@ -176,7 +180,7 @@ export function buildWorld(scene) {
     }
   }
   for (const o of clinic.obstacles) nav.blockObject(o, 0.12);
-  for (const r of home.obstacles) nav.blockRect(r.x0, r.z0, r.x1, r.z1, 0.12);
+  for (const r of [...home.obstacles, ...shop.obstacles]) nav.blockRect(r.x0, r.z0, r.x1, r.z1, 0.12);
   nav.blockRect(home.spots.bowl.x - 0.15, home.spots.bowl.z - 0.15, home.spots.bowl.x + 0.15, home.spots.bowl.z + 0.15, 0.05);
 
   // Markierung für das zuletzt angetippte Feld (Grundlage für F4: Clara läuft dorthin)
@@ -188,5 +192,5 @@ export function buildWorld(scene) {
   marker.position.y = 0.02;
   scene.add(marker);
 
-  return { tiles, marker, clinic, home, nav };
+  return { tiles, marker, clinic, home, shop, nav };
 }
