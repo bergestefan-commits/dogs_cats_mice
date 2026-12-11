@@ -45,6 +45,7 @@ export const DEFAULT_LOOK = {
   shoes: '#9fb6d6',
   coat: true,
   coatColor: '#fbfaf6',
+  extras: [],
 };
 
 /** Gespeichertes Aussehen oder null, wenn Clara noch nie erstellt wurde. */

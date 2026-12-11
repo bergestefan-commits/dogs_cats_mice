@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { spawn } from '../core/assets.js';
 import { buildCoat, DEFAULT_LOOK, LOOK_MODELS, tintFor } from './look.js';
+import { buildExtras } from './extras.js';
+import { game } from '../core/save.js';
 
 // Menschen im Spiel (Clara ab F4, Tierbesitzer ab F6).
 // Modelle: Quaternius Ultimate Modular Women/Men (CC0). Sie haben keine Animationen,
@@ -133,12 +135,12 @@ export class Clara extends Person {
   applyLook(look) {
     this.look = { ...look };
     this.setModel(`Clara_${look.outfit}`, tintFor(look));
-    if (look.coat) {
-      const heading = this.root.rotation.y;
-      this.root.rotation.y = 0;
-      buildCoat(this, look.coatColor);
-      this.root.rotation.y = heading;
-    }
+    const heading = this.root.rotation.y;
+    this.root.rotation.y = 0;
+    if (look.coat) buildCoat(this, look.coatColor);
+    // Extras aus dem Dorfladen (F-16): nur, was gekauft ist
+    buildExtras(this, (look.extras ?? []).filter((id) => game.owned.includes(id)));
+    this.root.rotation.y = heading;
     this.pose();
   }
 }

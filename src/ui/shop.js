@@ -30,7 +30,7 @@ export function isShopOpen() {
  * @param {object} o
  * @param {{id,icon,name}[]} o.categories
  * @param {{id,cat,icon,name,price}[]} o.items
- * @param {(id) => number} o.owned       wie viele Clara schon hat
+ * @param {(id) => number} o.owned       wie viele Clara schon hat (bei once: 1 = gekauft)
  * @param {(item) => boolean} o.onBuy    true = gekauft, false = zu wenig Münzen
  * @param {() => number} o.coins
  * @param {() => void} o.onClose
@@ -64,16 +64,26 @@ export function showShop({ categories, items, owned, onBuy, coins, onClose, gree
     for (const item of items.filter((i) => i.cat === cat)) {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'item' + (coins() < item.price ? ' dear' : '');
       const n = owned(item.id);
+      const sold = item.once && n > 0;
+      b.className = 'item' + (sold ? ' sold' : coins() < item.price ? ' dear' : '');
       b.innerHTML = `
         <span class="icon">${item.icon}</span>
         <span class="name">${item.name}</span>
-        <span class="price">🪙 ${item.price}</span>
-        ${n ? `<span class="have">×${n}</span>` : ''}`;
+        <span class="price">${sold ? 'gekauft' : `🪙 ${item.price}`}</span>
+        ${n ? `<span class="have">${item.once ? '✓' : `×${n}`}</span>` : ''}`;
       b.addEventListener('click', () => {
+        if (sold) {
+          say(item.cat === 'furniture' ? `${item.icon} Steht schon bei dir zu Hause!` : `${item.icon} Hast du schon – zieh es beim Anziehen an!`);
+          return;
+        }
         if (onBuy(item)) {
-          say(`${item.icon} ${item.name} – gute Wahl! Danke schön!`, 'yes');
+          say(
+            item.cat === 'furniture'
+              ? `${item.icon} ${item.name} – wird gleich zu dir nach Hause gebracht!`
+              : `${item.icon} ${item.name} – gute Wahl! Danke schön!`,
+            'yes',
+          );
         } else {
           const miss = item.price - coins();
           say(`Dafür fehlen noch ${miss} 🪙. Hilf mehr Tieren, dann reicht es bald!`, 'hint');
