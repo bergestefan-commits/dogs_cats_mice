@@ -21,6 +21,7 @@ npm run build    # fertige Dateien in dist/
 ```
 
 Nach dem Zusammenführen in `main` baut GitHub das Spiel automatisch und stellt es auf GitHub Pages bereit.
+Wichtig: In den Repo-Einstellungen unter Settings → Pages muss bei „Source“ **GitHub Actions** stehen, nicht „Deploy from a branch“. Sonst werden die ungebauten Quelldateien ausgeliefert und das Spiel bleibt bei „Lädt …“ hängen.
 
 ## Technik
 

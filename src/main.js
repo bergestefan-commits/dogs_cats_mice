@@ -36,9 +36,15 @@ sun.shadow.bias = -0.0005;
 scene.add(sun);
 
 const loading = document.getElementById('loading');
-await loadModels([...NATURE_MODELS, ...CLINIC_MODELS], (p) => {
-  loading.textContent = `Lädt … ${Math.round(p * 100)} %`;
-});
+try {
+  await loadModels([...NATURE_MODELS, ...CLINIC_MODELS], (p) => {
+    loading.textContent = `Lädt … ${Math.round(p * 100)} %`;
+  });
+} catch (err) {
+  // Nicht endlos „Lädt …“ zeigen, sondern sagen, was fehlt.
+  loading.textContent = 'Das Spiel konnte nicht geladen werden. Bitte Seite neu laden.';
+  throw err;
+}
 const { marker } = buildWorld(scene);
 
 const half = (GRID * TILE) / 2 - 2;

@@ -16,6 +16,16 @@
     <div id="game"></div>
     <div id="title">Hund, Katze, Maus</div>
     <div id="loading">Lädt …</div>
+    <script>
+      // Hinweis, falls das Spiel gar nicht startet (z. B. weil statt des fertigen Builds
+      // die Quelldateien ausgeliefert werden).
+      setTimeout(function () {
+        var l = document.getElementById('loading');
+        if (l && !l.classList.contains('hidden') && l.textContent.indexOf('%') === -1) {
+          l.textContent = 'Das Spiel startet nicht. Bitte Seite neu laden.';
+        }
+      }, 15000);
+    </script>
     <script type="module" src="./src/main.js"></script>
   </body>
 </html>
