@@ -82,7 +82,7 @@ export class PointerInput {
     if (this.pointers.size < 2) this.lastPinchDist = 0;
     if (!cancelled && tap && tap.id === e.pointerId && performance.now() - tap.t < TAP_MAX_TIME) {
       const p = this.groundPoint(e.clientX, e.clientY);
-      if (p && this.onTap) this.onTap(p);
+      if (p && this.onTap) this.onTap(p, this.raycaster); // raycaster zeigt noch auf den getippten Punkt
     }
     this.tapCandidate = null;
   }

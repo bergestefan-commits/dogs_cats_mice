@@ -13,6 +13,7 @@ Das Spiel läuft im Browser auf Tablet, Handy und Computer.
 - **F3 Tierpraxis:** begehbarer Raum im Puppenhaus-Schnitt mit Empfang, Wartebereich und Behandlungsraum mit Behandlungstisch. Das Spiel startet mit Blick auf die Praxis.
 - **F4 Clara:** Spielfigur, läuft per Tippen oder Klicken dorthin. Sie sucht sich den Weg um Bäume, Büsche, Wände und Möbel herum und geht durch die Tür. Die Kamera folgt ihr sanft; wer selbst verschiebt, übernimmt die Kamera.
 - **F5 Lela:** Claras Hund läuft ihr hinterher, um Hindernisse herum. Bleibt Clara stehen, wartet Lela neben ihr; ist Clara weit weg, rennt sie.
+- **F6 Erster Fall:** Kurz nach dem Start kommt Herr Sommer mit seinem humpelnden Hund Bello in den Wartebereich. Über ihm erscheint ein „!“. Antippen: Clara geht hin, Herr Sommer erzählt in Sprechblasen mit großen Bildern, was los ist. Danach warten beide im Behandlungsraum.
 
 ## Starten
 
@@ -44,5 +45,7 @@ Wichtig: In den Repo-Einstellungen unter Settings → Pages muss bei „Source�
 | `src/world/clinic.js` | Tierpraxis: Wände, Böden, Einrichtung, Schild |
 | `src/world/clara.js` | Clara: Laufen entlang eines Pfads, Arm- und Beinbewegung |
 | `src/world/lela.js` | Lela: folgt Clara, Animationen Gehen/Rennen/Stehen |
+| `src/world/firstCase.js` | Erster Fall: Ankunft, Gespräch, Weg zum Behandlungstisch |
+| `src/ui/dialog.js` | Sprechblasen-Dialog (Bilder + kurzer Text, antippen = weiter) |
 | `src/world/nav.js` | Laufgitter und Wegfindung (A*) |
 | `public/models/` | 3D-Modelle (CC0) mit Lizenzliste |

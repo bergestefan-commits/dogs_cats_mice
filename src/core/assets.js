@@ -46,9 +46,10 @@ export function pastelize(color) {
 
 function pastelMaterial(original, tint) {
   const name = original.name.replace(/\.\d+$/, ''); // „Green.001“ → „Green“
-  const key = `${name}|${tint?.[name] ?? ''}`;
+  const tinted = tint?.[original.name] ?? tint?.[name]; // genauer Name geht vor
+  const key = `${name}|${original.name}|${tinted ?? ''}`;
   if (!materialCache.has(key)) {
-    const hex = tint?.[name] ?? MATERIAL_COLORS[name];
+    const hex = tinted ?? MATERIAL_COLORS[name];
     const color = hex ? new THREE.Color(hex) : pastelize(original.color);
     materialCache.set(
       key,
