@@ -1,0 +1,11 @@
+# Lizenzen der 3D-Modelle
+
+Alle Modelle in diesem Ordner sind **CC0 1.0** (gemeinfrei, frei nutzbar, keine Namensnennung nötig).
+Wir nennen die Urheber trotzdem gern.
+
+| Ordner | Paket | Urheber | Lizenz | Quelle |
+| --- | --- | --- | --- | --- |
+| `nature/` | Ultimate Nature Pack | Quaternius | CC0 1.0 | https://quaternius.com/packs/ultimatenature.html |
+
+Die Farben werden im Spiel per Code pastellig umgefärbt (`src/core/palette.js`), die Dateien selbst sind unverändert.
+Bezogen über die GLB-Fassung im Repo trebeljahr/quaternius-showcase (Modelle unverändert von Quaternius).

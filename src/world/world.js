@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { PALETTE } from '../core/palette.js';
+import { PALETTE, LEAF_TINTS } from '../core/palette.js';
+import { spawn } from '../core/assets.js';
 
 export const TILE = 1;
 export const GRID = 20; // 20 × 20 Felder
@@ -28,6 +29,82 @@ export function tileAt(point) {
 function isPath(ix, iz) {
   // Ein Weg-Kreuz als Platzhalter, bis die echten Orte kommen.
   return ix === 9 || ix === 10 ? iz >= 3 && iz <= 16 : (iz === 9 || iz === 10) && ix >= 3 && ix <= 16;
+}
+
+// Welche Modelle das Spielfeld braucht (Dateien in public/models/nature/)
+export const NATURE_MODELS = [
+  'CommonTree_1', 'CommonTree_2', 'CommonTree_3', 'CommonTree_4', 'CommonTree_5',
+  'BirchTree_1', 'BirchTree_2', 'BirchTree_3',
+  'Bush_1', 'Bush_2', 'BushBerries_1', 'BushBerries_2',
+  'Flowers', 'Grass', 'Grass_2', 'Plant_1',
+  'Rock_1', 'Rock_2', 'Rock_3', 'Rock_Moss_1', 'TreeStump', 'WoodLog',
+].map((name) => ({ key: name, file: `nature/${name}.glb` }));
+
+const pick = (rand, list) => list[Math.floor(rand() * list.length)];
+
+function place(scene, model, ix, iz, rand, jitter = 0.25) {
+  const p = tileCenter(ix, iz);
+  model.position.set(p.x + (rand() - 0.5) * jitter, 0, p.z + (rand() - 0.5) * jitter);
+  model.rotation.y = rand() * Math.PI * 2;
+  scene.add(model);
+}
+
+function placeNature(scene, rand) {
+  const used = new Set();
+  const free = (ix, iz) => !isPath(ix, iz) && !used.has(`${ix},${iz}`);
+  const take = (ix, iz) => used.add(`${ix},${iz}`);
+
+  // Bäume: vor allem am Rand, damit die Mitte für Praxis und Haus frei bleibt
+  const treeSpots = [
+    [1, 1], [3, 0], [0, 4], [5, 1], [16, 1], [18, 3], [19, 0], [14, 0], [1, 16], [0, 19], [3, 18], [6, 19],
+    [16, 18], [19, 16], [18, 19], [13, 19], [0, 9], [19, 11], [1, 12], [18, 7], [7, 3], [12, 16], [6, 13], [14, 5],
+  ];
+  for (const [ix, iz] of treeSpots) {
+    take(ix, iz);
+    const birch = rand() < 0.3;
+    const key = birch ? pick(rand, ['BirchTree_1', 'BirchTree_2', 'BirchTree_3']) : pick(rand, ['CommonTree_1', 'CommonTree_2', 'CommonTree_3', 'CommonTree_4', 'CommonTree_5']);
+    const leaf = pick(rand, LEAF_TINTS);
+    const tree = spawn(key, { height: (birch ? 2.3 : 2.0) + rand() * 0.6, tint: { Green: leaf, DarkGreen: leaf } });
+    place(scene, tree, ix, iz, rand);
+  }
+
+  // Büsche entlang der Wege
+  for (let n = 0; n < 22; n++) {
+    const along = 3 + Math.floor(rand() * 14);
+    const side = rand() < 0.5 ? 8 : 11;
+    const [ix, iz] = rand() < 0.5 ? [side, along] : [along, side];
+    if (!free(ix, iz)) continue;
+    take(ix, iz);
+    const berries = rand() < 0.35;
+    const bush = spawn(berries ? pick(rand, ['BushBerries_1', 'BushBerries_2']) : pick(rand, ['Bush_1', 'Bush_2']), {
+      height: 0.5 + rand() * 0.2,
+    });
+    place(scene, bush, ix, iz, rand, 0.3);
+  }
+
+  // Blumen, Gras, Steine und Kleinkram über die Wiese verteilt
+  const small = [
+    { key: 'Flowers', h: 0.5, n: 55 },
+    { key: 'Grass', h: 0.32, n: 30 },
+    { key: 'Grass_2', h: 0.32, n: 30 },
+    { key: 'Plant_1', h: 0.3, n: 10 },
+    { key: 'Rock_1', h: 0.25, n: 5 },
+    { key: 'Rock_2', h: 0.3, n: 4 },
+    { key: 'Rock_Moss_1', h: 0.3, n: 4 },
+    { key: 'Rock_3', h: 0.25, n: 3 },
+    { key: 'TreeStump', h: 0.35, n: 2 },
+    { key: 'WoodLog', h: 0.3, n: 2 },
+  ];
+  const flowerTints = [{}, { Cyan: '#f6b8cf' }, { Cyan: '#fff0b3' }, { Cyan: '#bfe3f5' }];
+  for (const { key, h, n } of small) {
+    for (let k = 0; k < n; k++) {
+      const ix = Math.floor(rand() * GRID);
+      const iz = Math.floor(rand() * GRID);
+      if (isPath(ix, iz)) continue;
+      const tint = key === 'Flowers' ? pick(rand, flowerTints) : undefined;
+      place(scene, spawn(key, { height: h * (0.8 + rand() * 0.4), tint }), ix, iz, rand, 0.8);
+    }
+  }
 }
 
 export function buildWorld(scene) {
@@ -62,38 +139,7 @@ export function buildWorld(scene) {
   base.position.y = -tileH - 0.6 + 0.01;
   scene.add(base);
 
-  // Platzhalter-Bäume (einfache Formen). Werden in F2 durch KayKit-Modelle ersetzt.
-  const trunkGeo = new THREE.CylinderGeometry(0.08, 0.11, 0.5, 8);
-  const trunkMat = new THREE.MeshStandardMaterial({ color: PALETTE.trunk, roughness: 0.9 });
-  const crownGeo = new THREE.IcosahedronGeometry(0.42, 1);
-  const spots = [
-    [2, 2], [4, 1], [1, 6], [16, 2], [18, 4], [17, 1], [2, 15], [1, 18], [5, 17],
-    [15, 17], [18, 15], [17, 18], [6, 5], [13, 6], [6, 13], [14, 14],
-  ];
-  for (const [ix, iz] of spots) {
-    const p = tileCenter(ix, iz);
-    const tree = new THREE.Group();
-    const trunk = new THREE.Mesh(trunkGeo, trunkMat);
-    trunk.position.y = 0.25;
-    const crown = new THREE.Mesh(
-      crownGeo,
-      new THREE.MeshStandardMaterial({
-        color: PALETTE.leaves[Math.floor(rand() * PALETTE.leaves.length)],
-        roughness: 0.85,
-        flatShading: true,
-      }),
-    );
-    crown.position.y = 0.75;
-    crown.scale.setScalar(0.85 + rand() * 0.4);
-    tree.add(trunk, crown);
-    tree.position.copy(p);
-    tree.rotation.y = rand() * Math.PI;
-    tree.traverse((o) => {
-      o.castShadow = true;
-      o.receiveShadow = true;
-    });
-    scene.add(tree);
-  }
+  placeNature(scene, rand);
 
   // Markierung für das zuletzt angetippte Feld (Grundlage für F4: Clara läuft dorthin)
   const marker = new THREE.Mesh(

@@ -8,6 +8,8 @@ Das Spiel läuft im Browser auf Tablet, Handy und Computer.
 - **F1 Grundgerüst:** Spiel läuft im Browser, isometrische 3D-Ansicht schräg von oben, warmes Licht und Pastellfarben.
   Bedienung mit Maus und Touch: ziehen verschiebt die Ansicht, Mausrad oder zwei Finger zoomen, Tippen markiert ein Feld.
   Bäume und Weg sind Platzhalter, bis die echten Grafiken kommen (F2).
+- **F2 Grafiken:** echte CC0-Modelle von Quaternius (Bäume, Büsche, Blumen, Steine), per Code pastellig umgefärbt.
+  Auswahl für alle Etappen: [ASSETS.md](ASSETS.md).
 
 ## Starten
 
@@ -33,4 +35,6 @@ Nach dem Zusammenführen in `main` baut GitHub das Spiel automatisch und stellt 
 | `src/core/isoCamera.js` | Iso-Kamera, passt sich an jede Bildschirmgröße an |
 | `src/core/input.js` | Maus und Touch: verschieben, zoomen, tippen |
 | `src/core/palette.js` | Farbpalette (Pastell, warmes Licht) |
-| `src/world/world.js` | Spielfeld aus Feldern, Platzhalter-Bäume |
+| `src/core/assets.js` | Modelle laden, pastellig umfärben, skalieren |
+| `src/world/world.js` | Spielfeld aus Feldern, Natur verteilen |
+| `public/models/` | 3D-Modelle (CC0) mit Lizenzliste |

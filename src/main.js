@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { IsoCamera } from './core/isoCamera.js';
 import { PointerInput } from './core/input.js';
 import { PALETTE } from './core/palette.js';
-import { buildWorld, GRID, TILE, tileAt, tileCenter } from './world/world.js';
+import { loadModels } from './core/assets.js';
+import { buildWorld, GRID, NATURE_MODELS, TILE, tileAt, tileCenter } from './world/world.js';
 
 const container = document.getElementById('game');
 
@@ -33,6 +34,10 @@ sun.shadow.radius = 4;
 sun.shadow.bias = -0.0005;
 scene.add(sun);
 
+const loading = document.getElementById('loading');
+await loadModels(NATURE_MODELS, (p) => {
+  loading.textContent = `Lädt … ${Math.round(p * 100)} %`;
+});
 const { marker } = buildWorld(scene);
 
 const half = (GRID * TILE) / 2 - 2;
@@ -71,7 +76,7 @@ renderer.setAnimationLoop(() => {
   renderer.render(scene, iso.camera);
 });
 
-document.getElementById('loading').classList.add('hidden');
+loading.classList.add('hidden');
 
 // Für Tests im Browser
 window.__game = { scene, iso, renderer };
