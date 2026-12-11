@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { PALETTE, LEAF_TINTS } from '../core/palette.js';
 import { spawn } from '../core/assets.js';
 import { buildClinic, CLINIC_SIZE } from './clinic.js';
+import { NavGrid } from './nav.js';
 
 export const TILE = 1;
 export const GRID = 20; // 20 × 20 Felder
@@ -48,6 +49,9 @@ export const NATURE_MODELS = [
   'Rock_1', 'Rock_2', 'Rock_3', 'Rock_Moss_1', 'TreeStump', 'WoodLog',
 ].map((name) => ({ key: name, file: `nature/${name}.glb` }));
 
+// Kleinkram, um den Clara herumläuft (Blumen und Gras kann man durchlaufen)
+const SOLID_SMALL = new Set(['Rock_2', 'Rock_Moss_1', 'TreeStump', 'WoodLog']);
+
 const pick = (rand, list) => list[Math.floor(rand() * list.length)];
 
 function place(scene, model, ix, iz, rand, jitter = 0.25) {
@@ -55,9 +59,11 @@ function place(scene, model, ix, iz, rand, jitter = 0.25) {
   model.position.set(p.x + (rand() - 0.5) * jitter, 0, p.z + (rand() - 0.5) * jitter);
   model.rotation.y = rand() * Math.PI * 2;
   scene.add(model);
+  return model;
 }
 
 function placeNature(scene, rand) {
+  const obstacles = [];
   const used = new Set();
   const free = (ix, iz) => !isPath(ix, iz) && !inClinicArea(ix, iz) && !used.has(`${ix},${iz}`);
   const take = (ix, iz) => used.add(`${ix},${iz}`);
@@ -75,6 +81,7 @@ function placeNature(scene, rand) {
     const leaf = pick(rand, LEAF_TINTS);
     const tree = spawn(key, { height: (birch ? 2.3 : 2.0) + rand() * 0.6, tint: { Green: leaf, DarkGreen: leaf } });
     place(scene, tree, ix, iz, rand);
+    obstacles.push({ object: tree, trunk: true });
   }
 
   // Büsche entlang der Wege
@@ -88,7 +95,7 @@ function placeNature(scene, rand) {
     const bush = spawn(berries ? pick(rand, ['BushBerries_1', 'BushBerries_2']) : pick(rand, ['Bush_1', 'Bush_2']), {
       height: 0.5 + rand() * 0.2,
     });
-    place(scene, bush, ix, iz, rand, 0.3);
+    obstacles.push({ object: place(scene, bush, ix, iz, rand, 0.3) });
   }
 
   // Blumen, Gras, Steine und Kleinkram über die Wiese verteilt
@@ -111,9 +118,11 @@ function placeNature(scene, rand) {
       const iz = Math.floor(rand() * GRID);
       if (isPath(ix, iz) || inClinicArea(ix, iz)) continue;
       const tint = key === 'Flowers' ? pick(rand, flowerTints) : undefined;
-      place(scene, spawn(key, { height: h * (0.8 + rand() * 0.4), tint }), ix, iz, rand, 0.8);
+      const m = place(scene, spawn(key, { height: h * (0.8 + rand() * 0.4), tint }), ix, iz, rand, 0.8);
+      if (SOLID_SMALL.has(key)) obstacles.push({ object: m });
     }
   }
+  return obstacles;
 }
 
 export function buildWorld(scene) {
@@ -148,9 +157,21 @@ export function buildWorld(scene) {
   base.position.y = -tileH - 0.6 + 0.01;
   scene.add(base);
 
-  placeNature(scene, rand);
+  const natureObstacles = placeNature(scene, rand);
   const corner = tileCenter(CLINIC_TILE.ix, CLINIC_TILE.iz).add(new THREE.Vector3(-TILE / 2, 0, -TILE / 2));
   const clinic = buildClinic(scene, corner);
+
+  // Laufgitter: Bäume (nur Stamm), Büsche, Steine, Wände und Möbel sperren
+  const nav = new NavGrid(GRID * TILE, 0.25);
+  for (const { object, trunk } of natureObstacles) {
+    if (trunk) {
+      const p = object.position;
+      nav.blockRect(p.x - 0.15, p.z - 0.15, p.x + 0.15, p.z + 0.15, 0.1);
+    } else {
+      nav.blockObject(object, 0.05);
+    }
+  }
+  for (const o of clinic.obstacles) nav.blockObject(o, 0.12);
 
   // Markierung für das zuletzt angetippte Feld (Grundlage für F4: Clara läuft dorthin)
   const marker = new THREE.Mesh(
@@ -161,5 +182,5 @@ export function buildWorld(scene) {
   marker.position.y = 0.02;
   scene.add(marker);
 
-  return { tiles, marker, clinic };
+  return { tiles, marker, clinic, nav };
 }

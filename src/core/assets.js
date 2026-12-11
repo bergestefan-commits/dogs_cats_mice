@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { MATERIAL_COLORS } from './palette.js';
 
 // Alle Modelle liegen in public/models/ (Lizenzen: public/models/LICENSES.md).
@@ -58,15 +59,24 @@ function pastelMaterial(original, tint) {
 export function spawn(key, { height = 1, width, tint } = {}) {
   const template = templates.get(key);
   if (!template) throw new Error(`Modell fehlt: ${key}`);
-  const model = template.clone(true);
+  const model = cloneSkinned(template); // funktioniert auch für Figuren mit Skelett
   model.traverse((o) => {
     if (!o.isMesh) return;
     o.material = Array.isArray(o.material) ? o.material.map((m) => pastelMaterial(m, tint)) : pastelMaterial(o.material, tint);
     o.castShadow = true;
     o.receiveShadow = true;
+    if (o.isSkinnedMesh) o.frustumCulled = false; // Skelett-Figuren nicht wegclippen, wenn sie sich bewegen
   });
 
-  const box = new THREE.Box3().setFromObject(model);
+  // Figuren mit Skelett: erst Knochen in Position bringen, sonst stimmt die Größe nicht
+  model.updateMatrixWorld(true);
+  model.traverse((o) => {
+    if (o.isSkinnedMesh) {
+      o.skeleton.update();
+      o.computeBoundingBox();
+    }
+  });
+  const box = new THREE.Box3().setFromObject(model, true);
   const size = box.getSize(new THREE.Vector3());
   const scale = width ? width / Math.max(size.x, size.z) : height / size.y;
   model.scale.multiplyScalar(scale);
