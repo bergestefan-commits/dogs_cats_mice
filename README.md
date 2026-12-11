@@ -52,3 +52,7 @@ Wichtig: In den Repo-Einstellungen unter Settings → Pages muss bei „Source�
 | `src/ui/dialog.js` | Sprechblasen-Dialog (Bilder + kurzer Text, antippen = weiter) |
 | `src/world/nav.js` | Laufgitter und Wegfindung (A*) |
 | `public/models/` | 3D-Modelle (CC0) mit Lizenzliste |
+
+## App-Symbol
+
+Im Browser „Zum Home-Bildschirm“ wählen (iPad/iPhone: Teilen-Knopf, Android: Menü ⋮). Dann erscheint die Pfote mit Herz als App-Symbol, und das Spiel öffnet sich ohne Browserleiste. Quelle ist `public/icons/icon.svg`, die PNG-Größen sind daraus gerendert.
