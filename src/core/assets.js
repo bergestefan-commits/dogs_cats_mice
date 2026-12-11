@@ -8,6 +8,7 @@ const BASE = `${import.meta.env.BASE_URL}models/`;
 
 const loader = new GLTFLoader();
 const templates = new Map();
+const animations = new Map();
 const materialCache = new Map();
 
 /** Lädt eine Liste von Modellen ({ key, file }) und meldet den Fortschritt (0…1). */
@@ -17,9 +18,19 @@ export async function loadModels(list, onProgress) {
     list.map(async ({ key, file }) => {
       const gltf = await loader.loadAsync(BASE + file);
       templates.set(key, gltf.scene);
+      animations.set(key, gltf.animations ?? []);
       onProgress?.(++done / list.length);
     }),
   );
+}
+
+/** Animationen eines geladenen Modells (z. B. „Walk“, „Idle“), Namen ohne Präfix „Armature|“. */
+export function getAnimations(key) {
+  return (animations.get(key) ?? []).map((clip) => {
+    const c = clip.clone();
+    c.name = clip.name.split('|').pop();
+    return c;
+  });
 }
 
 /**
