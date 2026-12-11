@@ -10,6 +10,7 @@ Das Spiel läuft im Browser auf Tablet, Handy und Computer.
   Bäume und Weg sind Platzhalter, bis die echten Grafiken kommen (F2).
 - **F2 Grafiken:** echte CC0-Modelle von Quaternius (Bäume, Büsche, Blumen, Steine), per Code pastellig umgefärbt.
   Auswahl für alle Etappen: [ASSETS.md](ASSETS.md).
+- **F3 Tierpraxis:** begehbarer Raum im Puppenhaus-Schnitt mit Empfang, Wartebereich und Behandlungsraum mit Behandlungstisch. Das Spiel startet mit Blick auf die Praxis.
 
 ## Starten
 
@@ -38,4 +39,5 @@ Wichtig: In den Repo-Einstellungen unter Settings → Pages muss bei „Source�
 | `src/core/palette.js` | Farbpalette (Pastell, warmes Licht) |
 | `src/core/assets.js` | Modelle laden, pastellig umfärben, skalieren |
 | `src/world/world.js` | Spielfeld aus Feldern, Natur verteilen |
+| `src/world/clinic.js` | Tierpraxis: Wände, Böden, Einrichtung, Schild |
 | `public/models/` | 3D-Modelle (CC0) mit Lizenzliste |

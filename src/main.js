@@ -3,7 +3,8 @@ import { IsoCamera } from './core/isoCamera.js';
 import { PointerInput } from './core/input.js';
 import { PALETTE } from './core/palette.js';
 import { loadModels } from './core/assets.js';
-import { buildWorld, GRID, NATURE_MODELS, TILE, tileAt, tileCenter } from './world/world.js';
+import { buildWorld, CLINIC_TILE, GRID, NATURE_MODELS, TILE, tileAt, tileCenter } from './world/world.js';
+import { CLINIC_MODELS, CLINIC_SIZE } from './world/clinic.js';
 
 const container = document.getElementById('game');
 
@@ -36,7 +37,7 @@ scene.add(sun);
 
 const loading = document.getElementById('loading');
 try {
-  await loadModels(NATURE_MODELS, (p) => {
+  await loadModels([...NATURE_MODELS, ...CLINIC_MODELS], (p) => {
     loading.textContent = `Lädt … ${Math.round(p * 100)} %`;
   });
 } catch (err) {
@@ -51,6 +52,14 @@ const iso = new IsoCamera({
   viewSize: 12,
   bounds: new THREE.Box2(new THREE.Vector2(-half, -half), new THREE.Vector2(half, half)),
 });
+
+// Start: Blick auf die Tierpraxis
+const clinicCenter = tileCenter(CLINIC_TILE.ix, CLINIC_TILE.iz).add(
+  new THREE.Vector3((CLINIC_SIZE.w - 1) / 2, 0, (CLINIC_SIZE.d - 1) / 2),
+);
+iso.target.copy(clinicCenter);
+iso.setZoom(1.3);
+iso.update();
 
 let markerFade = 0;
 new PointerInput(renderer.domElement, iso, {

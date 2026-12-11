@@ -51,10 +51,11 @@ function pastelMaterial(original, tint) {
  * auf die gewünschte Höhe skaliert und mit dem Fuß auf y = 0.
  * @param {string} key
  * @param {object} opts
- * @param {number} opts.height  Höhe in Welt-Einheiten (1 = ein Feld)
- * @param {object} [opts.tint]  Farben für einzelne Materialien, z. B. { Green: '#f5c4cf' }
+ * @param {number} [opts.height] Höhe in Welt-Einheiten (1 = ein Feld)
+ * @param {number} [opts.width]  stattdessen: größte Breite (für flache Dinge wie Teppiche)
+ * @param {object} [opts.tint]   Farben für einzelne Materialien, z. B. { Green: '#f5c4cf' }
  */
-export function spawn(key, { height = 1, tint } = {}) {
+export function spawn(key, { height = 1, width, tint } = {}) {
   const template = templates.get(key);
   if (!template) throw new Error(`Modell fehlt: ${key}`);
   const model = template.clone(true);
@@ -67,7 +68,7 @@ export function spawn(key, { height = 1, tint } = {}) {
 
   const box = new THREE.Box3().setFromObject(model);
   const size = box.getSize(new THREE.Vector3());
-  const scale = height / size.y;
+  const scale = width ? width / Math.max(size.x, size.z) : height / size.y;
   model.scale.multiplyScalar(scale);
   const center = box.getCenter(new THREE.Vector3());
 

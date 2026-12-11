@@ -29,6 +29,36 @@ export const MATERIAL_COLORS = {
   Pink: '#f6b8cf',
   Mushroom_Top: '#f1a69e',
   Mushroom_Bottom: '#f7e7d8',
+  // Einrichtung (Quaternius Ultimate House Interior)
+  Wood_Light: '#ead2b2',
+  Wood_Dark: '#b48f78',
+  Cushin: '#f4c7b8',
+  Couch_Blue: '#bcd6ee',
+  Kitchen: '#bfe4d6',
+  KitchenTop: '#fbf5ea',
+  Metal: '#bdb4ad',
+  LightMetal: '#dedad6',
+  Glass: '#d6eef6',
+  Brown: '#d0a283',
+  Plant_Green: '#9ccf98',
+  LightOrange: '#f8d2a2',
+  DarkRed: '#f0a9a4',
+  Grey: '#d3cdc8',
+  Light: '#fff4d6',
+};
+
+// Farben der Tierpraxis
+export const CLINIC = {
+  wall: '#fbeee2',
+  wallTrim: '#f2c9b5',
+  wallTreatment: '#e6f3ec',
+  floorWaiting: '#f3dfc4',
+  floorTreatment: '#e3f1ea',
+  tableBase: '#bfe4d6',
+  tablePad: '#fdf8f0',
+  sign: '#fff8ee',
+  signText: '#b07a63',
+  paw: '#f0a9a4',
 };
 
 // Blätter-Varianten für Bäume: Grüntöne und ab und zu Kirschblüte.

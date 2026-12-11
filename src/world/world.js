@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { PALETTE, LEAF_TINTS } from '../core/palette.js';
 import { spawn } from '../core/assets.js';
+import { buildClinic, CLINIC_SIZE } from './clinic.js';
 
 export const TILE = 1;
 export const GRID = 20; // 20 × 20 Felder
@@ -26,7 +27,14 @@ export function tileAt(point) {
   return ix >= 0 && iz >= 0 && ix < GRID && iz < GRID ? { ix, iz } : null;
 }
 
+// Tierpraxis: hintere linke Ecke auf Feld (11, 12), Eingang zum Weg hin
+export const CLINIC_TILE = { ix: 11, iz: 12 };
+const inClinicArea = (ix, iz) =>
+  ix >= CLINIC_TILE.ix - 1 && ix <= CLINIC_TILE.ix + CLINIC_SIZE.w && iz >= CLINIC_TILE.iz - 1 && iz <= CLINIC_TILE.iz + CLINIC_SIZE.d;
+
 function isPath(ix, iz) {
+  if (ix === CLINIC_TILE.ix + 1 && iz === CLINIC_TILE.iz - 1) return true; // Weg zur Praxistür
+
   // Ein Weg-Kreuz als Platzhalter, bis die echten Orte kommen.
   return ix === 9 || ix === 10 ? iz >= 3 && iz <= 16 : (iz === 9 || iz === 10) && ix >= 3 && ix <= 16;
 }
@@ -51,7 +59,7 @@ function place(scene, model, ix, iz, rand, jitter = 0.25) {
 
 function placeNature(scene, rand) {
   const used = new Set();
-  const free = (ix, iz) => !isPath(ix, iz) && !used.has(`${ix},${iz}`);
+  const free = (ix, iz) => !isPath(ix, iz) && !inClinicArea(ix, iz) && !used.has(`${ix},${iz}`);
   const take = (ix, iz) => used.add(`${ix},${iz}`);
 
   // Bäume: vor allem am Rand, damit die Mitte für Praxis und Haus frei bleibt
@@ -60,6 +68,7 @@ function placeNature(scene, rand) {
     [16, 18], [19, 16], [18, 19], [13, 19], [0, 9], [19, 11], [1, 12], [18, 7], [7, 3], [12, 16], [6, 13], [14, 5],
   ];
   for (const [ix, iz] of treeSpots) {
+    if (!free(ix, iz)) continue;
     take(ix, iz);
     const birch = rand() < 0.3;
     const key = birch ? pick(rand, ['BirchTree_1', 'BirchTree_2', 'BirchTree_3']) : pick(rand, ['CommonTree_1', 'CommonTree_2', 'CommonTree_3', 'CommonTree_4', 'CommonTree_5']);
@@ -100,7 +109,7 @@ function placeNature(scene, rand) {
     for (let k = 0; k < n; k++) {
       const ix = Math.floor(rand() * GRID);
       const iz = Math.floor(rand() * GRID);
-      if (isPath(ix, iz)) continue;
+      if (isPath(ix, iz) || inClinicArea(ix, iz)) continue;
       const tint = key === 'Flowers' ? pick(rand, flowerTints) : undefined;
       place(scene, spawn(key, { height: h * (0.8 + rand() * 0.4), tint }), ix, iz, rand, 0.8);
     }
@@ -140,6 +149,8 @@ export function buildWorld(scene) {
   scene.add(base);
 
   placeNature(scene, rand);
+  const corner = tileCenter(CLINIC_TILE.ix, CLINIC_TILE.iz).add(new THREE.Vector3(-TILE / 2, 0, -TILE / 2));
+  const clinic = buildClinic(scene, corner);
 
   // Markierung für das zuletzt angetippte Feld (Grundlage für F4: Clara läuft dorthin)
   const marker = new THREE.Mesh(
@@ -150,5 +161,5 @@ export function buildWorld(scene) {
   marker.position.y = 0.02;
   scene.add(marker);
 
-  return { tiles, marker };
+  return { tiles, marker, clinic };
 }
