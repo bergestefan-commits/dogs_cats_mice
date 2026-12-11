@@ -716,3 +716,39 @@ body {
     top: calc(max(12px, env(safe-area-inset-top)) + 112px);
   }
 }
+
+/* Nacht und neuer Tag (F-14) */
+#night {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: #4d5578;
+  color: #fff6e6;
+  opacity: 0;
+  transition:
+    opacity 1s ease,
+    background 1.2s ease;
+}
+
+#night.show {
+  opacity: 1;
+}
+
+#night.morning {
+  background: #fbe3d0;
+  color: #8a6a55;
+}
+
+#night .moon {
+  font-size: clamp(60px, 14vmin, 110px);
+}
+
+#night .text {
+  font-size: clamp(26px, 5vmin, 40px);
+  font-weight: bold;
+}

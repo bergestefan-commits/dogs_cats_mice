@@ -1,20 +1,15 @@
 // Münzen (F9): Zähler oben rechts, Münzen fliegen vom Tierbesitzer dorthin.
 
-const KEY = 'hkm.coins';
+import { game, save } from '../core/save.js';
+
 let el = null;
-let coins = 0;
 
 function ensure() {
   if (el) return el;
-  try {
-    coins = Number(localStorage.getItem(KEY)) || 0;
-  } catch {
-    coins = 0;
-  }
   el = document.createElement('div');
   el.id = 'coins';
   el.innerHTML = '<span class="icon">🪙</span><span class="count"></span>';
-  el.querySelector('.count').textContent = coins;
+  el.querySelector('.count').textContent = game.coins;
   document.body.appendChild(el);
   return el;
 }
@@ -25,11 +20,11 @@ export function initCoins() {
 
 export function getCoins() {
   ensure();
-  return coins;
+  return game.coins;
 }
 
 function bump() {
-  el.querySelector('.count').textContent = coins;
+  el.querySelector('.count').textContent = game.coins;
   el.classList.remove('bump');
   void el.offsetWidth;
   el.classList.add('bump');
@@ -62,15 +57,11 @@ export function addCoins(amount, from, onDone) {
       if (e.propertyName !== 'left') return;
       c.removeEventListener('transitionend', land);
       c.remove();
-      coins++;
+      game.coins++;
       bump();
       landed++;
       if (landed === amount) {
-        try {
-          localStorage.setItem(KEY, String(coins));
-        } catch {
-          /* privates Surfen: dann eben nur für diese Runde */
-        }
+        save();
         onDone?.();
       }
     });

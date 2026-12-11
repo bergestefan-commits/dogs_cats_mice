@@ -1,9 +1,8 @@
 import * as THREE from 'three';
+import { game, save } from '../core/save.js';
 
 // Aussehen von Clara (F-17): Outfit (bringt die Frisur mit), Farben für Haare, Haut,
-// Kleidung und Kittel. Wird im Browser gespeichert.
-
-const KEY = 'hkm.look';
+// Kleidung und Kittel. Wird im Spielstand gespeichert (F-14).
 
 /** Outfits = Quaternius-Figuren. Welche Materialien zu welchem Teil gehören. */
 export const OUTFITS = {
@@ -50,23 +49,15 @@ export const DEFAULT_LOOK = {
 
 /** Gespeichertes Aussehen oder null, wenn Clara noch nie erstellt wurde. */
 export function loadLook() {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return null;
-    const look = { ...DEFAULT_LOOK, ...JSON.parse(raw) };
-    if (!OUTFITS[look.outfit]) look.outfit = DEFAULT_LOOK.outfit;
-    return look;
-  } catch {
-    return null;
-  }
+  if (!game.look) return null;
+  const look = { ...DEFAULT_LOOK, ...game.look };
+  if (!OUTFITS[look.outfit]) look.outfit = DEFAULT_LOOK.outfit;
+  return look;
 }
 
 export function saveLook(look) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(look));
-  } catch {
-    /* privates Surfen: dann nur für diese Runde */
-  }
+  game.look = { ...look };
+  save();
 }
 
 /** Farben je Material für spawn(). */
