@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Person } from './clara.js';
 import { Dog } from './lela.js';
 import { showDialog } from '../ui/dialog.js';
+import { showExam } from '../ui/exam.js';
 
 // Erster Fall (F6): Herr Sommer kommt mit seinem humpelnden Hund Bello in die Praxis
 // und erzählt, was los ist. Untersuchen und Behandeln kommen mit F7 und F8.
@@ -34,6 +35,20 @@ const STORY = [
   { who: 'Herr Sommer', face: '👨‍🌾', pics: ['🎾', '❌', '😢'], text: 'Er will nicht mal mehr mit dem Ball spielen.' },
   { who: 'Clara', face: '👩‍⚕️', pics: ['🩺', '🐾'], text: 'Oh je, armer Bello! Ich schaue mir das gleich an.' },
 ];
+
+// Untersuchung (F7): jedes Werkzeug zeigt ein Ergebnis. Nur die Lupe findet etwas.
+const TOOLS = [
+  { id: 'stethoscope', icon: '🩺', name: 'Stethoskop', pics: ['💓', '✅'], text: 'Herz und Atmung: alles gut.' },
+  { id: 'thermometer', icon: '🌡️', name: 'Thermometer', pics: ['🌡️', '✅'], text: '38,5 Grad: kein Fieber.' },
+  { id: 'magnifier', icon: '🔍', name: 'Lupe', pics: ['🐾', '❗'], text: 'In der Pfote steckt etwas Spitzes!' },
+  { id: 'scale', icon: '⚖️', name: 'Waage', pics: ['⚖️', '✅'], text: '24 Kilo: genau richtig.' },
+];
+
+const AFTER_EXAM = [
+  { who: 'Clara', face: '👩‍⚕️', pics: ['🔍', '🐾', '💡'], text: 'Ich habe etwas in Bellos Pfote gefunden!' },
+];
+
+const TABLE_TOP = 0.68; // Höhe der Liegefläche des Behandlungstischs
 
 /** Sprechblase „!“ über dem Kopf: zeigt, dass jemand etwas erzählen möchte. */
 function makeHint() {
@@ -91,6 +106,10 @@ export class FirstCase {
     this.hint.visible = false;
     this.hint.position.y = 1.85;
     this.owner.root.add(this.hint);
+    // „!“ über Bello, wenn er auf dem Tisch auf die Untersuchung wartet
+    this.belloHint = makeHint();
+    this.belloHint.visible = false;
+    this.bello.root.add(this.belloHint);
     this.time = 0;
   }
 
@@ -110,6 +129,7 @@ export class FirstCase {
     this.bello.update(dt, this.owner);
     // Hinweis-Blase wippt
     this.hint.position.y = 1.85 + Math.sin(this.time * 3) * 0.06;
+    this.belloHint.position.y = 1.0 + Math.sin(this.time * 3) * 0.06;
 
     if (this.state === 'waitingToArrive') {
       this.timer -= dt;
@@ -147,6 +167,39 @@ export class FirstCase {
     return true;
   }
 
+  /** Tippt man Bello oder den Tisch an, während er wartet: Clara geht hin und untersucht. */
+  examine() {
+    if (this.state !== 'readyForExam') return false;
+    this.setState('walkingToTable');
+    const table = this.clinic.spots.treatmentTable;
+    const spot = table.clone().add(new THREE.Vector3(0, 0, 0.8));
+    const start = () => {
+      this.clara.lookAt(table);
+      this.belloHint.visible = false;
+      this.setState('examining');
+      showExam(TOOLS, {
+        onUse: (tool) => {
+          // Bello zuckt kurz, wenn Clara die Pfote mit der Lupe anschaut
+          if (tool.id === 'magnifier') {
+            this.bello.play('Idle_HitReact_Left', 0.1);
+            setTimeout(() => this.bello.play('Idle', 0.3), 700);
+          }
+        },
+        onDone: () => showDialog(AFTER_EXAM, () => this.setState('examined')),
+      });
+    };
+    const path = this.nav.findPath(this.clara.position, spot);
+    if (path) this.clara.walkPath(path, start);
+    else start();
+    return true;
+  }
+
+  /** Nahe am Behandlungstisch getippt? */
+  isNearTable(point) {
+    const t = this.clinic.spots.treatmentTable;
+    return Math.abs(point.x - t.x) < 0.8 && Math.abs(point.z - t.z) < 0.5;
+  }
+
   /** Stelle vor Herrn Sommer, an die Clara sich zum Reden stellt. */
   standSpot() {
     const o = this.owner.position;
@@ -164,7 +217,13 @@ export class FirstCase {
     const path = this.nav.findPath(this.owner.position, spot);
     const done = () => {
       this.owner.lookAt(table);
-      this.setState('readyForExam');
+      // Bello springt auf den Behandlungstisch
+      this.bello.jumpTo(new THREE.Vector3(table.x, TABLE_TOP, table.z));
+      this.bello.heading = Math.PI / 2;
+      setTimeout(() => {
+        this.belloHint.visible = true;
+        this.setState('readyForExam');
+      }, 700);
     };
     if (path) this.owner.walkPath(path, done);
     else done();
