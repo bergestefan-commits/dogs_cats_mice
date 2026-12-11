@@ -15,6 +15,7 @@ Das Spiel läuft im Browser auf Tablet, Handy und Computer.
 - **F5 Lela:** Claras Hund läuft ihr hinterher, um Hindernisse herum. Bleibt Clara stehen, wartet Lela neben ihr; ist Clara weit weg, rennt sie.
 - **F6 Erster Fall:** Kurz nach dem Start kommt Herr Sommer mit seinem humpelnden Hund Bello in den Wartebereich. Über ihm erscheint ein „!“. Antippen: Clara geht hin, Herr Sommer erzählt in Sprechblasen mit großen Bildern, was los ist. Danach warten beide im Behandlungsraum.
 - **F7 Untersuchen:** Bello springt auf den Behandlungstisch. Antippen: Clara geht an den Tisch, unten erscheinen vier Werkzeuge (Stethoskop, Thermometer, Lupe, Waage). Jedes Werkzeug zeigt ein Ergebnis in Bild und kurzem Text; die Lupe findet etwas Spitzes in der Pfote. Sind alle benutzt, kommt „Fertig untersucht ✓“.
+- **F8 Diagnose und Behandlung:** Danach wählt Clara aus drei Bildern, was Bello hat (Fieber, Dorn in der Pfote, Bauchweh). Ein falscher Tipp bekommt einen freundlichen Hinweis, man darf einfach nochmal. Dann die Behandlung: erst mit der Pinzette den Dorn ziehen, dann ein Pflaster. Bello humpelt danach nicht mehr.
 
 ## Starten
 

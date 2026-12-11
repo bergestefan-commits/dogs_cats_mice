@@ -10,6 +10,7 @@ import { Lela, LELA_MODELS } from './world/lela.js';
 import { FirstCase, FIRST_CASE_MODELS } from './world/firstCase.js';
 import { isDialogOpen } from './ui/dialog.js';
 import { isExamOpen } from './ui/exam.js';
+import { isChoiceOpen } from './ui/choice.js';
 
 const container = document.getElementById('game');
 
@@ -79,7 +80,7 @@ let markerFade = 0;
 new PointerInput(renderer.domElement, iso, {
   // Tippen/Klicken: Clara läuft dorthin (um Hindernisse herum)
   onTap(point, raycaster) {
-    if (isDialogOpen() || isExamOpen()) return;
+    if (isDialogOpen() || isExamOpen() || isChoiceOpen()) return;
     // Bello auf dem Tisch angetippt? Dann untersuchen.
     const hitsBello = raycaster.intersectObject(firstCase.bello.root, true).length > 0;
     if ((hitsBello || firstCase.isNearTable(point)) && firstCase.examine()) {
@@ -93,7 +94,7 @@ new PointerInput(renderer.domElement, iso, {
       followCamera = true;
       return;
     }
-    if (['walkingToOwner', 'talking', 'walkingToTable', 'examining'].includes(firstCase.state)) return;
+    if (['walkingToOwner', 'talking', 'walkingToTable', 'examining', 'examined', 'diagnosing', 'treating'].includes(firstCase.state)) return;
     if (!tileAt(point)) return;
     const path = nav.findPath(clara.position, point);
     if (!path) return;
