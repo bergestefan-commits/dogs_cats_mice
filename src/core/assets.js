@@ -100,3 +100,27 @@ export function spawn(key, { height = 1, width, tint } = {}) {
   holder.add(model);
   return holder;
 }
+
+/**
+ * Flache Dinge wie Teppiche liegen sonst genau auf dem Boden. Dann streiten
+ * sich Boden und Teppich, wer vorne ist, und der Teppich flackert beim Bewegen.
+ * Darum: ein Stück anheben, immer vor dem Boden zeichnen, keinen eigenen Schatten.
+ */
+export function layFlat(model, lift = 0.012) {
+  model.position.y += lift;
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = false;
+    o.receiveShadow = true;
+    // Materialien sind zwischen Modellen geteilt, deshalb eine eigene Kopie
+    const flat = (m) => {
+      const c = m.clone();
+      c.polygonOffset = true;
+      c.polygonOffsetFactor = -2;
+      c.polygonOffsetUnits = -2;
+      return c;
+    };
+    o.material = Array.isArray(o.material) ? o.material.map(flat) : flat(o.material);
+  });
+  return model;
+}

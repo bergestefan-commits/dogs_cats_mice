@@ -1,4 +1,4 @@
-import { spawn } from '../core/assets.js';
+import { spawn, layFlat } from '../core/assets.js';
 import { game } from '../core/save.js';
 
 // Möbel für Claras Zuhause (F-16): im Dorfladen kaufen, beim Einrichten aufstellen.
@@ -55,6 +55,7 @@ export function arrangeFurniture(home) {
       m.traverse((o) => {
         if (o.isMesh) o.castShadow = o.receiveShadow = true;
       });
+      if (p.key.startsWith('Carpet')) layFlat(m); // gleiches Flackern wie im Wartezimmer vermeiden
       group.add(m);
     }
   }
