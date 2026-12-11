@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { spawn } from '../core/assets.js';
+import { spawn, layFlat } from '../core/assets.js';
 import { CLINIC } from '../core/palette.js';
 
 // Tierpraxis (F3): ein Raum im Puppenhaus-Schnitt. Nur die hinteren Wände stehen,
@@ -178,7 +178,7 @@ export function buildClinic(scene, origin) {
   put(g, 'Houseplant_3', 0.35, 0.4, { height: 0.9 });
 
   // Wartebereich: Stühle an der Wand, Sofa, Tischchen, Teppich
-  put(g, 'Carpet_Round', 1.3, 3.3, { width: 1.8 });
+  layFlat(put(g, 'Carpet_Round', 1.3, 3.3, { width: 1.8 }));
   put(g, 'Chair_2', 0.45, 2.4, { height: 0.75 }, 1);
   put(g, 'Chair_2', 0.45, 4.3, { height: 0.75 }, 1);
   put(g, 'Couch_Small1', 0.5, 3.35, { height: 0.7 }, 1);
