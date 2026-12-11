@@ -249,7 +249,11 @@ export class FirstCase {
       this.owner.lookAt(this.clara.position);
       this.hint.visible = false;
       this.setState('talking');
-      showDialog(STORY, () => this.afterTalk());
+      this.owner.setIdle('talk'); // F-21: Herr Sommer erzählt mit Händen
+      showDialog(STORY, () => {
+        this.owner.setIdle('idle');
+        this.afterTalk();
+      });
     };
     if (path) this.clara.walkPath(path, start);
     else start();
@@ -268,6 +272,7 @@ export class FirstCase {
       this.setState('examining');
       showExam(TOOLS, {
         onUse: (tool) => {
+          this.clara.act('interact'); // F-21: Clara benutzt das Werkzeug
           // Bello zuckt kurz, wenn Clara die Pfote mit der Lupe anschaut
           if (tool.id === 'magnifier') {
             this.thorn.visible = true;
@@ -310,6 +315,7 @@ export class FirstCase {
       success: s.success,
       done,
       onCorrect: () => {
+        this.clara.act('interact');
         if (s.correct === 'tweezers') {
           this.thorn.visible = false;
           this.bello.play('Idle_HitReact_Left', 0.1);
@@ -364,7 +370,9 @@ export class FirstCase {
   thank() {
     this.owner.lookAt(this.clara.position);
     this.clara.lookAt(this.owner.position);
+    this.owner.setIdle('talk');
     showDialog(THANKS, () => {
+      this.owner.setIdle('idle');
       const from = this.toScreen?.(this.owner.position.clone().setY(1.2));
       addCoins(REWARD, from, () => showDialog(BYE, () => this.leave()));
     });
