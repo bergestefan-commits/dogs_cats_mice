@@ -19,6 +19,9 @@ Regel: nur kostenlose Grafiken, bevorzugt CC0. Stilziel „Meadowbrook Farm“: 
 | Behandlungstisch, Empfangstheke | eigener Bau aus einfachen Formen | – | im Spiel (F3) |
 | Menschen, Clara (F4, F17) | Quaternius Ultimate Modular Women/Men | CC0 | Clara im Spiel (F4, Figur „Casual“, umgefärbt); Laufbewegung im Code, weil die Datei keine Animationen hat |
 | Hunde, Lela (F5, F6) | Quaternius Ultimate Animated Animals (Shiba Inu, Husky u. a.) | CC0 | Lela im Spiel (F5): Shiba Inu golden umgefärbt, mit echten Animationen (Gehen, Rennen, Sitzen) |
+| Tierbesitzer Herr Sommer (F6) | Quaternius Ultimate Modular Men „Farmer“ | CC0 | im Spiel (F6) |
+| Patientenhund Bello (F6) | Quaternius Ultimate Animated Animals „Husky“ | CC0 | im Spiel (F6), humpelt per Code |
+| Bilder in Sprechblasen | Emoji des Geräts | – | im Spiel (F6) |
 | Pandas (F12) | Quaternius Panda | CC0 | ausgewählt, kommt mit F12 |
 | Dorf, Läden außen (F15) | KayKit City Builder Bits | CC0 | ausgewählt, kommt mit F15 |
 

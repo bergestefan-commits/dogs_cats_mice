@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { getAnimations, spawn } from '../core/assets.js';
 
-// Lela, Claras Hund (F5): Golden Retriever × Australian Shepherd.
-// Modell: Quaternius „Shiba Inu“ (CC0) aus dem Ultimate Animated Animal Pack, umgefärbt.
+// Hunde im Spiel: Lela, Claras Hund (F5), und Patientenhunde (ab F6).
+// Modelle: Quaternius Ultimate Animated Animal Pack (CC0), umgefärbt.
 
 export const LELA_MODELS = [{ key: 'Lela', file: 'animals/ShibaInu.glb' }];
 
@@ -13,25 +13,35 @@ const LELA_TINT = {
   Eyes_White: '#ffffff',
 };
 
-const HEIGHT = 0.65;
-const KEEP_DISTANCE = 1.0; // so nah bleibt Lela bei Clara
-const START_DISTANCE = 1.6; // ab hier läuft sie wieder los
 const WALK_SPEED = 2.1;
 const RUN_SPEED = 3.6;
 const REPATH_EVERY = 0.4; // Sekunden
 
-export class Lela {
-  constructor(scene, position, nav) {
+export class Dog {
+  /**
+   * Ein Hund, der einer Person folgt.
+   * @param {object} opts
+   * @param {string} opts.key            Modell
+   * @param {object} opts.tint           Fellfarben
+   * @param {number} opts.height
+   * @param {number} [opts.keepDistance] so nah bleibt er bei seiner Person
+   * @param {boolean} [opts.limp]        humpelt (Patient)
+   */
+  constructor(scene, position, nav, { key, tint, height, keepDistance = 1.0, limp = false }) {
     this.nav = nav;
+    this.keepDistance = keepDistance;
+    this.startDistance = keepDistance + 0.6;
+    this.limp = limp;
+    this.limpPhase = 0;
     this.root = new THREE.Group();
-    this.model = spawn('Lela', { height: HEIGHT, tint: LELA_TINT });
+    this.model = spawn(key, { height, tint });
     this.root.add(this.model);
     this.root.position.copy(position);
     scene.add(this.root);
 
     this.mixer = new THREE.AnimationMixer(this.model);
     this.actions = {};
-    for (const clip of getAnimations('Lela')) this.actions[clip.name] = this.mixer.clipAction(clip);
+    for (const clip of getAnimations(key)) this.actions[clip.name] = this.mixer.clipAction(clip);
     this.current = null;
     this.play('Idle');
 
@@ -54,12 +64,14 @@ export class Lela {
     this.current = next;
   }
 
-  update(dt, clara) {
+  /** follow = die Person, der der Hund folgt (hat .position). */
+  update(dt, follow) {
+    const clara = follow;
     const dist = this.root.position.distanceTo(clara.position);
 
     // Weg zu Clara neu planen, wenn sie weit genug weg ist
     this.repathTimer -= dt;
-    if (dist > START_DISTANCE || (this.path.length && dist > KEEP_DISTANCE)) {
+    if (dist > this.startDistance || (this.path.length && dist > this.keepDistance)) {
       if (this.repathTimer <= 0) {
         this.repathTimer = REPATH_EVERY;
         const path = this.nav.findPath(this.root.position, clara.position);
@@ -68,12 +80,12 @@ export class Lela {
     }
 
     // Nah genug: stehen bleiben
-    if (dist <= KEEP_DISTANCE) this.path = [];
+    if (dist <= this.keepDistance) this.path = [];
 
     const target = this.path[0];
     if (target) {
-      const run = dist > 3;
-      const speed = run ? RUN_SPEED : WALK_SPEED;
+      const run = dist > 3 && !this.limp;
+      const speed = run ? RUN_SPEED : this.limp ? WALK_SPEED * 0.75 : WALK_SPEED;
       const to = new THREE.Vector3(target.x - this.root.position.x, 0, target.z - this.root.position.z);
       const d = to.length();
       const step = speed * dt;
@@ -87,6 +99,7 @@ export class Lela {
       if (d > 0.001) this.turnTowards(Math.atan2(to.x, to.z), dt);
       this.play(run ? 'Gallop' : 'Walk');
       this.idleTimer = 0;
+      if (this.limp) this.limpPhase += dt * 9;
     } else {
       // Steht: schaut zu Clara, ab und zu eine andere Ruhe-Animation
       const look = new THREE.Vector3().subVectors(clara.position, this.root.position);
@@ -96,12 +109,30 @@ export class Lela {
     }
 
     this.root.rotation.y = this.heading;
-    this.mixer.update(dt);
+    // Humpeln: beim Gehen kurz einknicken und zur Seite kippen, Animation etwas langsamer
+    const walking = !!target;
+    const limpAmount = this.limp && walking ? Math.max(0, Math.sin(this.limpPhase)) : 0;
+    this.model.rotation.z = limpAmount * 0.12;
+    this.model.position.y = -limpAmount * 0.04;
+    this.mixer.update(dt * (this.limp && walking ? 0.75 : 1));
+  }
+
+  /** Sofort an eine Stelle setzen (z. B. auf den Behandlungstisch). */
+  placeAt(position) {
+    this.root.position.copy(position);
+    this.path = [];
   }
 
   turnTowards(want, dt) {
     let diff = want - this.heading;
     diff = Math.atan2(Math.sin(diff), Math.cos(diff));
     this.heading += diff * Math.min(1, 9 * dt);
+  }
+}
+
+/** Lela, Claras Hund: Golden Retriever × Australian Shepherd („Shiba Inu“ golden umgefärbt). */
+export class Lela extends Dog {
+  constructor(scene, position, nav) {
+    super(scene, position, nav, { key: 'Lela', tint: LELA_TINT, height: 0.65 });
   }
 }

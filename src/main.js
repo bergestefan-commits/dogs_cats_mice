@@ -7,6 +7,8 @@ import { buildWorld, CLINIC_TILE, GRID, NATURE_MODELS, TILE, tileAt, tileCenter 
 import { CLINIC_MODELS, CLINIC_SIZE } from './world/clinic.js';
 import { Clara, CLARA_MODELS, POSE } from './world/clara.js';
 import { Lela, LELA_MODELS } from './world/lela.js';
+import { FirstCase, FIRST_CASE_MODELS } from './world/firstCase.js';
+import { isDialogOpen } from './ui/dialog.js';
 
 const container = document.getElementById('game');
 
@@ -39,7 +41,7 @@ scene.add(sun);
 
 const loading = document.getElementById('loading');
 try {
-  await loadModels([...NATURE_MODELS, ...CLINIC_MODELS, ...CLARA_MODELS, ...LELA_MODELS], (p) => {
+  await loadModels([...NATURE_MODELS, ...CLINIC_MODELS, ...CLARA_MODELS, ...LELA_MODELS, ...FIRST_CASE_MODELS], (p) => {
     loading.textContent = `Lädt … ${Math.round(p * 100)} %`;
   });
 } catch (err) {
@@ -54,6 +56,9 @@ const clara = new Clara(scene, clinic.spots.reception.clone().add(new THREE.Vect
 // Lela, Claras Hund, sitzt neben ihr und läuft ihr hinterher
 const lela = new Lela(scene, clara.position.clone().add(new THREE.Vector3(0.8, 0, 0.3)), nav);
 let followCamera = false;
+
+// Erster Fall: Herr Sommer kommt mit dem humpelnden Bello über den Weg
+const firstCase = new FirstCase({ scene, nav, clinic, clara, start: tileCenter(10, 19) });
 
 const half = (GRID * TILE) / 2 - 2;
 const iso = new IsoCamera({
@@ -72,7 +77,16 @@ iso.update();
 let markerFade = 0;
 new PointerInput(renderer.domElement, iso, {
   // Tippen/Klicken: Clara läuft dorthin (um Hindernisse herum)
-  onTap(point) {
+  onTap(point, raycaster) {
+    if (isDialogOpen()) return;
+    // Herrn Sommer oder Bello angetippt? Dann hingehen und zuhören.
+    const hitsPerson = raycaster.intersectObjects(firstCase.tapTargets, true).length > 0;
+    const nearOwner = point.distanceTo(firstCase.owner.position) < 0.6;
+    if ((hitsPerson || nearOwner) && firstCase.talk()) {
+      followCamera = true;
+      return;
+    }
+    if (firstCase.state === 'walkingToOwner' || firstCase.state === 'talking') return;
     if (!tileAt(point)) return;
     const path = nav.findPath(clara.position, point);
     if (!path) return;
@@ -102,6 +116,7 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.1);
   clara.update(dt);
   lela.update(dt, clara);
+  firstCase.update(dt);
   if (followCamera) {
     // Kamera gleitet sanft hinter Clara her
     const k = 1 - Math.exp(-dt * 2.5);
@@ -121,4 +136,4 @@ renderer.setAnimationLoop(() => {
 loading.classList.add('hidden');
 
 // Für Tests im Browser
-window.__game = { scene, iso, renderer, clara, lela, nav, clinic, POSE };
+window.__game = { scene, iso, renderer, clara, lela, nav, clinic, POSE, firstCase };

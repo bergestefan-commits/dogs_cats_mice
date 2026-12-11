@@ -1,13 +1,12 @@
 import * as THREE from 'three';
 import { spawn } from '../core/assets.js';
 
-// Clara, die Spielfigur (F4). Modell: Quaternius Ultimate Modular Women „Casual“ (CC0).
-// Das Modell hat keine Animationen, darum bewegen wir Arme und Beine selbst (prozedural).
+// Menschen im Spiel (Clara ab F4, Tierbesitzer ab F6).
+// Modelle: Quaternius Ultimate Modular Women/Men (CC0). Sie haben keine Animationen,
+// darum bewegen wir Arme und Beine selbst (prozedural).
 
 export const CLARA_MODELS = [{ key: 'Clara', file: 'characters/Casual.glb' }];
 
-const HEIGHT = 1.3;
-const SPEED = 2.0; // Felder pro Sekunde
 const TURN_SPEED = 10;
 
 // Farben für Clara: weißer Kittel, Jeans, braune Haare
@@ -21,10 +20,18 @@ const CLARA_TINT = {
   Skin: '#f3cdb3',
 };
 
-export class Clara {
-  constructor(scene, position) {
+export class Person {
+  /**
+   * @param {object} opts
+   * @param {string} opts.key     Modell (aus loadModels)
+   * @param {number} opts.height  Größe in Feldern
+   * @param {object} opts.tint    Farben je Material
+   * @param {number} [opts.speed] Laufgeschwindigkeit in Feldern pro Sekunde
+   */
+  constructor(scene, position, { key, height, tint, speed = 2.0 }) {
+    this.speed = speed;
     this.root = new THREE.Group();
-    this.model = spawn('Clara', { height: HEIGHT, tint: CLARA_TINT });
+    this.model = spawn(key, { height, tint });
     this.root.add(this.model);
     this.root.position.copy(position);
     scene.add(this.root);
@@ -55,6 +62,12 @@ export class Clara {
   walkPath(points, onArrive) {
     this.path = points.slice(1).map((p) => p.clone());
     this.onArrive = onArrive ?? null;
+    if (!this.path.length) onArrive?.();
+  }
+
+  /** Sofort in eine Richtung schauen (z. B. zum Gesprächspartner). */
+  lookAt(point) {
+    this.heading = Math.atan2(point.x - this.root.position.x, point.z - this.root.position.z);
   }
 
   update(dt) {
@@ -63,7 +76,7 @@ export class Clara {
       const target = this.path[0];
       const to = new THREE.Vector3(target.x - this.root.position.x, 0, target.z - this.root.position.z);
       const dist = to.length();
-      const step = SPEED * dt;
+      const step = this.speed * dt;
       if (dist <= step) {
         this.root.position.x = target.x;
         this.root.position.z = target.z;
@@ -79,7 +92,7 @@ export class Clara {
         diff = Math.atan2(Math.sin(diff), Math.cos(diff));
         this.heading += diff * Math.min(1, TURN_SPEED * dt);
       }
-      this.walkPhase += dt * SPEED * 4.2;
+      this.walkPhase += dt * this.speed * 4.2;
     }
     this.walkBlend += ((this.path.length ? 1 : 0) - this.walkBlend) * Math.min(1, dt * 8);
     this.root.rotation.y = this.heading;
@@ -107,6 +120,13 @@ export class Clara {
     set('LowerLegR', ...KNEE(Math.max(0, s) * 0.5 * w));
     set('Chest', breathe, 0, 0);
     this.model.position.y = Math.abs(Math.cos(this.walkPhase)) * 0.03 * w;
+  }
+}
+
+/** Clara, die Spielfigur. */
+export class Clara extends Person {
+  constructor(scene, position) {
+    super(scene, position, { key: 'Clara', height: 1.3, tint: CLARA_TINT, speed: 2.0 });
   }
 }
 
