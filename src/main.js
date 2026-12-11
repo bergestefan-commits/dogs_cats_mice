@@ -16,6 +16,8 @@ import { isCreatorOpen, showCreator } from './ui/creator.js';
 import { DEFAULT_LOOK, loadLook, saveLook } from './world/look.js';
 import { Morning } from './world/morning.js';
 import { DayCycle } from './world/dayCycle.js';
+import { ShopVisit } from './world/shopVisit.js';
+import { isShopOpen } from './ui/shop.js';
 
 const container = document.getElementById('game');
 
@@ -56,7 +58,7 @@ try {
   loading.textContent = 'Das Spiel konnte nicht geladen werden. Bitte Seite neu laden.';
   throw err;
 }
-const { marker, nav, clinic, home } = buildWorld(scene);
+const { marker, nav, clinic, home, shop } = buildWorld(scene);
 
 // Clara startet in der Praxis, im Empfang
 const savedLook = loadLook();
@@ -96,7 +98,12 @@ let markerFade = 0;
 new PointerInput(renderer.domElement, iso, {
   // Tippen/Klicken: Clara läuft dorthin (um Hindernisse herum)
   onTap(point, raycaster) {
-    if (isDialogOpen() || isExamOpen() || isChoiceOpen() || isCreatorOpen()) return;
+    if (isDialogOpen() || isExamOpen() || isChoiceOpen() || isCreatorOpen() || isShopOpen()) return;
+    // Dorfladen: Stand oder Frau Lind angetippt
+    if (shopVisit.tap(point, raycaster)) {
+      followCamera = true;
+      return;
+    }
     // Zu Hause: Napf füllen oder Lela streicheln
     if (morning.tap(point, raycaster)) {
       followCamera = true;
@@ -148,6 +155,7 @@ renderer.setAnimationLoop(() => {
   // Während Clara angezogen wird, wartet der Fall
   if (!isCreatorOpen()) firstCase.update(dt);
   morning.update(dt);
+  shopVisit?.update(dt);
   day?.update(dt);
   // Sobald Clara die Praxis betritt, kommt der erste Patient
   if (!firstCase.started) {
@@ -200,7 +208,7 @@ function faceCamera() {
 }
 
 function openCreator(onClosed) {
-  if (isCreatorOpen() || isDialogOpen() || isExamOpen() || isChoiceOpen()) return;
+  if (isCreatorOpen() || isDialogOpen() || isExamOpen() || isChoiceOpen() || isShopOpen()) return;
   savedView = { target: iso.target.clone(), zoom: iso.camera.zoom };
   followCamera = false;
   clara.path = [];
@@ -233,6 +241,7 @@ creatorBtn.addEventListener('click', openCreator);
 document.body.appendChild(creatorBtn);
 const morning = new Morning({ scene, home, clara, lela, nav, guideAt: clinic.spots.door });
 const day = new DayCycle({ scene, home, clara, firstCase, morning });
+const shopVisit = new ShopVisit({ scene, shop, clara, nav });
 const startDay = () => {
   morning.start();
   day.start();
@@ -244,4 +253,4 @@ else startDay();
 loading.classList.add('hidden');
 
 // Für Tests im Browser
-window.__game = { scene, iso, renderer, clara, lela, nav, clinic, home, POSE, firstCase, morning, day, openCreator };
+window.__game = { scene, iso, renderer, clara, lela, nav, clinic, home, POSE, firstCase, morning, day, shop, shopVisit, openCreator };

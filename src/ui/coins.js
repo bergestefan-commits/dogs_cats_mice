@@ -67,3 +67,16 @@ export function addCoins(amount, from, onDone) {
     });
   }
 }
+
+/**
+ * Münzen ausgeben (F-15). Gibt false zurück, wenn es nicht reicht – dann passiert nichts.
+ * @param {number} amount
+ */
+export function spendCoins(amount) {
+  ensure();
+  if (game.coins < amount) return false;
+  game.coins -= amount;
+  save();
+  bump();
+  return true;
+}
