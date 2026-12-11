@@ -18,6 +18,7 @@ Das Spiel läuft im Browser auf Tablet, Handy und Computer.
 - **F8 Diagnose und Behandlung:** Danach wählt Clara aus drei Bildern, was Bello hat (Fieber, Dorn in der Pfote, Bauchweh). Ein falscher Tipp bekommt einen freundlichen Hinweis, man darf einfach nochmal. Dann die Behandlung: erst mit der Pinzette den Dorn ziehen, dann ein Pflaster. Bello humpelt danach nicht mehr.
 - **F9 Belohnung:** Bello springt vom Tisch, hüpft vor Freude im Kreis und Herzchen steigen auf. Herr Sommer bedankt sich und gibt Clara 10 Münzen, die zum Münzzähler oben rechts fliegen (bleibt im Browser gespeichert). Danach gehen die beiden nach Hause.
 - **F-17 Charakter erstellen:** Beim ersten Start (und jederzeit über den Knopf 👩‍⚕️ oben links) zoomt die Kamera an Clara heran. Unten gibt es vier Reiter: Haare (Farbe), Haut, Kleidung (Hose & Shirt, Kleid oder Schick, jeweils mit eigener Frisur, und Farben) und Kittel (ohne oder sechs Pastellfarben). Jede Änderung sieht man sofort. Das Aussehen bleibt im Browser gespeichert.
+- **F-13 Zuhause auf dem Land:** Der Tag beginnt vor Claras Häuschen (oben links auf der Karte, Weg zum großen Weg). Oben zeigt eine kleine Liste die Morgenaufgaben: Napf antippen – Clara füllt Futter ein, Lela frisst. Lela antippen – Clara streichelt sie, Herzchen steigen auf. Danach leuchtet ein Ring vor der Praxistür, und sobald Clara die Praxis betritt, kommt Herr Sommer mit Bello.
 
 ## Starten
 

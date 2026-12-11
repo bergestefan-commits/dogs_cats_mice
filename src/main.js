@@ -14,6 +14,7 @@ import { isChoiceOpen } from './ui/choice.js';
 import { initCoins } from './ui/coins.js';
 import { isCreatorOpen, showCreator } from './ui/creator.js';
 import { DEFAULT_LOOK, loadLook, saveLook } from './world/look.js';
+import { Morning } from './world/morning.js';
 
 const container = document.getElementById('game');
 
@@ -54,11 +55,12 @@ try {
   loading.textContent = 'Das Spiel konnte nicht geladen werden. Bitte Seite neu laden.';
   throw err;
 }
-const { marker, nav, clinic } = buildWorld(scene);
+const { marker, nav, clinic, home } = buildWorld(scene);
 
 // Clara startet in der Praxis, im Empfang
 const savedLook = loadLook();
-const clara = new Clara(scene, clinic.spots.reception.clone().add(new THREE.Vector3(-0.4, 0, 0.9)), savedLook ?? DEFAULT_LOOK);
+// Der Tag beginnt zu Hause vor der Haustür (F-13)
+const clara = new Clara(scene, home.spots.start, savedLook ?? DEFAULT_LOOK);
 // Lela, Claras Hund, sitzt neben ihr und läuft ihr hinterher
 const lela = new Lela(scene, clara.position.clone().add(new THREE.Vector3(0.8, 0, 0.3)), nav);
 let followCamera = false;
@@ -77,7 +79,8 @@ const iso = new IsoCamera({
 const clinicCenter = tileCenter(CLINIC_TILE.ix, CLINIC_TILE.iz).add(
   new THREE.Vector3((CLINIC_SIZE.w - 1) / 2, 0, (CLINIC_SIZE.d - 1) / 2),
 );
-iso.target.copy(clinicCenter);
+// Start: Blick auf Claras Zuhause, die Praxis ist rechts unten zu sehen
+iso.target.copy(home.spots.start.clone().lerp(clinicCenter, 0.25));
 iso.setZoom(1.3);
 iso.update();
 
@@ -93,6 +96,11 @@ new PointerInput(renderer.domElement, iso, {
   // Tippen/Klicken: Clara läuft dorthin (um Hindernisse herum)
   onTap(point, raycaster) {
     if (isDialogOpen() || isExamOpen() || isChoiceOpen() || isCreatorOpen()) return;
+    // Zu Hause: Napf füllen oder Lela streicheln
+    if (morning.tap(point, raycaster)) {
+      followCamera = true;
+      return;
+    }
     // Bello auf dem Tisch angetippt? Dann untersuchen.
     const hitsBello = raycaster.intersectObject(firstCase.bello.root, true).length > 0;
     if ((hitsBello || firstCase.isNearTable(point)) && firstCase.examine()) {
@@ -138,6 +146,15 @@ renderer.setAnimationLoop(() => {
   lela.update(dt, clara);
   // Während Clara angezogen wird, wartet der Fall
   if (!isCreatorOpen()) firstCase.update(dt);
+  morning.update(dt);
+  // Sobald Clara die Praxis betritt, kommt der erste Patient
+  if (!firstCase.started) {
+    const t = tileAt(clara.position);
+    if (t && t.ix >= CLINIC_TILE.ix && t.ix < CLINIC_TILE.ix + CLINIC_SIZE.w && t.iz >= CLINIC_TILE.iz && t.iz < CLINIC_TILE.iz + CLINIC_SIZE.d) {
+      firstCase.started = true;
+      morning.arrivedAtClinic();
+    }
+  }
   if (creatorCam) {
     // Kamera fährt nah an Clara heran (sie steht im oberen Teil, unten ist das Menü)
     const k = 1 - Math.exp(-dt * 5);
@@ -180,7 +197,7 @@ function faceCamera() {
   clara.root.rotation.y = clara.heading;
 }
 
-function openCreator() {
+function openCreator(onClosed) {
   if (isCreatorOpen() || isDialogOpen() || isExamOpen() || isChoiceOpen()) return;
   savedView = { target: iso.target.clone(), zoom: iso.camera.zoom };
   followCamera = false;
@@ -198,6 +215,7 @@ function openCreator() {
       iso.target.copy(savedView.target);
       iso.setZoom(savedView.zoom);
       iso.update();
+      if (typeof onClosed === 'function') onClosed();
     },
   });
 }
@@ -211,9 +229,12 @@ creatorBtn.setAttribute('aria-label', 'Aussehen ändern');
 creatorBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
 creatorBtn.addEventListener('click', openCreator);
 document.body.appendChild(creatorBtn);
-if (!savedLook) openCreator();
+const morning = new Morning({ scene, home, clara, lela, nav, guideAt: clinic.spots.door });
+// Erster Start: erst Clara anziehen, dann beginnt der Morgen
+if (!savedLook) openCreator(() => morning.start());
+else morning.start();
 
 loading.classList.add('hidden');
 
 // Für Tests im Browser
-window.__game = { scene, iso, renderer, clara, lela, nav, clinic, POSE, firstCase, openCreator };
+window.__game = { scene, iso, renderer, clara, lela, nav, clinic, home, POSE, firstCase, morning, openCreator };

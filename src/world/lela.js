@@ -64,9 +64,28 @@ export class Dog {
     this.current = next;
   }
 
+  /** Zu einer Stelle laufen (statt hinterher), z. B. zum Napf. */
+  goTo(point, onArrive) {
+    this.stay = false;
+    this.goal = { position: point.clone(), onArrive };
+    this.repathTimer = 0;
+    this.path = [];
+  }
+
   /** follow = die Person, der der Hund folgt (hat .position). */
   update(dt, follow) {
     if (this.updateJump(dt)) return;
+    if (this.goal) {
+      const g = this.goal;
+      if (this.root.position.distanceTo(g.position) < 0.2) {
+        this.goal = null;
+        this.path = [];
+        this.stay = true;
+        g.onArrive?.();
+      } else {
+        follow = g;
+      }
+    }
     if (this.stay) {
       // bleibt, wo er ist (z. B. auf dem Behandlungstisch)
       this.root.rotation.y = this.heading;
@@ -81,7 +100,8 @@ export class Dog {
 
     // Weg zu Clara neu planen, wenn sie weit genug weg ist
     this.repathTimer -= dt;
-    if (dist > this.startDistance || (this.path.length && dist > this.keepDistance)) {
+    const keep = this.goal ? 0.05 : this.keepDistance;
+    if (dist > (this.goal ? 0.1 : this.startDistance) || (this.path.length && dist > keep)) {
       if (this.repathTimer <= 0) {
         this.repathTimer = REPATH_EVERY;
         const path = this.nav.findPath(this.root.position, clara.position);
@@ -90,7 +110,7 @@ export class Dog {
     }
 
     // Nah genug: stehen bleiben
-    if (dist <= this.keepDistance) this.path = [];
+    if (dist <= keep) this.path = [];
 
     const target = this.path[0];
     if (target) {
