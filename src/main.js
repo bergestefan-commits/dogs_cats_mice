@@ -7,6 +7,7 @@ import { buildWorld, GRID, NATURE_MODELS, TILE, tileAt } from './world/world.js'
 import { CLINIC_MODELS } from './world/clinic.js';
 import { buildClinicStage } from './world/clinicStage.js';
 import { addLights, fadeSwitch } from './world/stage.js';
+import { SwingDoor } from './world/door.js';
 import { Clara, CLARA_MODELS, POSE } from './world/clara.js';
 import { HUMAN_ANIM_MODELS } from './world/humanAnim.js';
 import { Lela, LELA_MODELS } from './world/lela.js';
@@ -225,6 +226,15 @@ function enterClinic() {
   });
 }
 
+// Praxistür geht auf und zu (F-23): außen nach innen, innen in den Raum hinein
+const outsideDoor = new SwingDoor(clinicHouse.doorHinge, 1.45, [clinicHouse.spots.door]);
+const insideDoor = new SwingDoor(clinic.doorHinge, -1.45, [clinic.spots.doorway]);
+const patientsInside = () => {
+  const list = [];
+  for (const c of [clinicDay.walkIn, clinicDay.call]) if (c) list.push(c.owner, c.animal);
+  return list;
+};
+
 // Feierabend in der Praxis: ein leuchtender Ring an der Tür zeigt den Weg hinaus
 const exitGuide = new THREE.Mesh(
   new THREE.RingGeometry(0.3, 0.42, 32),
@@ -272,6 +282,8 @@ renderer.setAnimationLoop(() => {
   if (!isCreatorOpen()) clinicDay.update(dt);
   morning.update(dt);
   shopVisit?.update(dt);
+  if (stage === 'village') outsideDoor.update(dt, [clara, lela]);
+  else insideDoor.update(dt, [clara, lela, ...patientsInside()]);
   exitGuide.visible = clinicDay.state === 'done';
   if (exitGuide.visible) exitGuide.scale.setScalar(1 + Math.sin(clock.elapsedTime * 4) * 0.12);
   day?.update(dt);
