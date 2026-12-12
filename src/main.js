@@ -3,8 +3,10 @@ import { IsoCamera } from './core/isoCamera.js';
 import { PointerInput } from './core/input.js';
 import { PALETTE } from './core/palette.js';
 import { loadModels } from './core/assets.js';
-import { buildWorld, CLINIC_TILE, GRID, NATURE_MODELS, TILE, tileAt, tileCenter } from './world/world.js';
-import { CLINIC_MODELS, CLINIC_SIZE } from './world/clinic.js';
+import { buildWorld, GRID, NATURE_MODELS, TILE, tileAt } from './world/world.js';
+import { CLINIC_MODELS } from './world/clinic.js';
+import { buildClinicStage } from './world/clinicStage.js';
+import { addLights, fadeSwitch } from './world/stage.js';
 import { Clara, CLARA_MODELS, POSE } from './world/clara.js';
 import { HUMAN_ANIM_MODELS } from './world/humanAnim.js';
 import { Lela, LELA_MODELS } from './world/lela.js';
@@ -23,6 +25,7 @@ import { isShopOpen } from './ui/shop.js';
 import { FURNITURE, FURNITURE_MODELS, arrangeFurniture, isPlaced } from './world/furniture.js';
 import { isDecorOpen, showDecor } from './ui/decor.js';
 import { game, save } from './core/save.js';
+import { showDialog } from './ui/dialog.js';
 
 const container = document.getElementById('game');
 
@@ -41,17 +44,7 @@ document.body.style.background = `linear-gradient(180deg, ${PALETTE.skyTop} 0%, 
 
 const scene = new THREE.Scene();
 
-// Warmes Licht: Himmel/Boden-Licht für Pastelltöne + tief stehende Sonne für weiche Schatten
-scene.add(new THREE.HemisphereLight(PALETTE.hemiSky, PALETTE.hemiGround, 1.6));
-const sun = new THREE.DirectionalLight(PALETTE.sunLight, 2.2);
-sun.position.set(-8, 14, 6);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-const s = (GRID * TILE) / 2 + 2;
-Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: 1, far: 50 });
-sun.shadow.radius = 4;
-sun.shadow.bias = -0.0005;
-scene.add(sun);
+addLights(scene, GRID * TILE);
 
 const loading = document.getElementById('loading');
 try {
@@ -63,7 +56,10 @@ try {
   loading.textContent = 'Das Spiel konnte nicht geladen werden. Bitte Seite neu laden.';
   throw err;
 }
-const { marker, nav, clinic, home, shop } = buildWorld(scene);
+const { marker, nav, clinic: clinicHouse, home, shop } = buildWorld(scene);
+// Die Praxis von innen ist eine eigene Szene (F-37)
+const inside = buildClinicStage();
+const { clinic } = inside;
 
 // Clara startet in der Praxis, im Empfang
 const savedLook = loadLook();
@@ -75,21 +71,25 @@ let followCamera = false;
 
 // Der Arbeitstag in der Praxis: morgens kommt ein Patient (F-10: jeden Tag ein anderer),
 // danach klingelt das Telefon und ein zweiter Auftrag kommt (F-11)
-const clinicDay = new ClinicDay({ scene, nav, clinic, clara, start: tileCenter(10, 19) });
+// Patienten kommen durch die Praxistür herein (F-37)
+const clinicDay = new ClinicDay({ scene: inside.scene, nav: inside.nav, clinic, clara, start: clinic.spots.doorway });
 initCoins();
 
 const half = (GRID * TILE) / 2 - 2;
-const iso = new IsoCamera({
-  viewSize: 12,
-  bounds: new THREE.Box2(new THREE.Vector2(-half, -half), new THREE.Vector2(half, half)),
-});
+const villageBounds = new THREE.Box2(new THREE.Vector2(-half, -half), new THREE.Vector2(half, half));
+const iso = new IsoCamera({ viewSize: 12, bounds: villageBounds });
 
-// Start: Blick auf die Tierpraxis
-const clinicCenter = tileCenter(CLINIC_TILE.ix, CLINIC_TILE.iz).add(
-  new THREE.Vector3((CLINIC_SIZE.w - 1) / 2, 0, (CLINIC_SIZE.d - 1) / 2),
-);
+// Bühnen (F-37): das Dorf und die Praxis von innen. Gezeichnet wird immer nur die aktuelle.
+const stages = {
+  village: { scene, nav, bounds: villageBounds, sky: document.body.style.background },
+  clinic: { scene: inside.scene, nav: inside.nav, bounds: inside.bounds, sky: `linear-gradient(180deg, ${PALETTE.indoorTop} 0%, ${PALETTE.indoorBottom} 100%)` },
+};
+let stage = 'village';
+let switching = false;
+let villageZoom = 1.3;
+
 // Start: Blick auf Claras Zuhause, die Praxis ist rechts unten zu sehen
-iso.target.copy(home.spots.start.clone().lerp(clinicCenter, 0.25));
+iso.target.copy(home.spots.start.clone().lerp(clinicHouse.spots.door, 0.25));
 iso.setZoom(1.3);
 iso.update();
 
@@ -104,57 +104,155 @@ let markerFade = 0;
 new PointerInput(renderer.domElement, iso, {
   // Tippen/Klicken: Clara läuft dorthin (um Hindernisse herum)
   onTap(point, raycaster) {
-    if (isDialogOpen() || isExamOpen() || isChoiceOpen() || isCreatorOpen() || isShopOpen() || isDecorOpen()) return;
-    // Dorfladen: Stand oder Frau Lind angetippt
-    if (shopVisit.tap(point, raycaster)) {
+    if (switching || isDialogOpen() || isExamOpen() || isChoiceOpen() || isCreatorOpen() || isShopOpen() || isDecorOpen()) return;
+    if (stage === 'village' ? tapVillage(point, raycaster) : tapClinic(point, raycaster)) {
       followCamera = true;
       return;
     }
-    // Zu Hause: Napf füllen oder Lela streicheln
-    if (morning.tap(point, raycaster)) {
-      followCamera = true;
-      return;
-    }
-    // Haus angetippt: einrichten (F-16)
-    if (raycaster.intersectObject(home.group, true).length > 0 && !raycaster.intersectObject(home.bowl, true).length) {
-      openDecor();
-      return;
-    }
-    // Telefon klingelt und wird angetippt? Dann abnehmen (F-11)
-    if (clinicDay.tapPhone(point, raycaster)) {
-      followCamera = true;
-      return;
-    }
-    if (clinicDay.busy) return;
-    const patient = clinicDay.current;
-    // Tier auf dem Tisch angetippt? Dann untersuchen.
-    const hitsAnimal = raycaster.intersectObject(patient.animal.root, true).length > 0;
-    if ((hitsAnimal || patient.isNearTable(point)) && patient.examine()) {
-      followCamera = true;
-      return;
-    }
-    // Besitzer oder Tier angetippt? Dann hingehen und zuhören.
-    const hitsPerson = raycaster.intersectObjects(patient.tapTargets, true).length > 0;
-    const nearOwner = point.distanceTo(patient.owner.position) < 0.6;
-    if ((hitsPerson || nearOwner) && patient.talk()) {
-      followCamera = true;
-      return;
-    }
-    if (['walkingToOwner', 'talking', 'walkingToTable', 'examining', 'examined', 'diagnosing', 'treating', 'treated', 'celebrating'].includes(patient.state)) return;
-    if (!tileAt(point)) return;
-    const path = nav.findPath(clara.position, point);
-    if (!path) return;
-    const goal = path[path.length - 1];
-    marker.position.set(goal.x, 0.02, goal.z);
-    markerFade = 1;
-    clara.walkPath(path);
-    followCamera = true;
+    walkTo(point);
   },
   // Wer die Ansicht selbst verschiebt, bekommt die Kamera zurück
   onPan() {
     followCamera = false;
   },
 });
+
+/** Tippen im Dorf: Laden, Zuhause, Praxis. true = erledigt. */
+function tapVillage(point, raycaster) {
+  // Dorfladen: Stand oder Frau Lind angetippt
+  if (shopVisit.tap(point, raycaster)) return true;
+  // Zu Hause: Napf füllen oder Lela streicheln
+  if (morning.tap(point, raycaster)) return true;
+  // Haus angetippt: einrichten (F-16)
+  if (raycaster.intersectObject(home.group, true).length > 0 && !raycaster.intersectObject(home.bowl, true).length) {
+    openDecor();
+    return true;
+  }
+  // Praxis oder ihre Tür angetippt: hingehen und hinein (F-37)
+  if (raycaster.intersectObject(clinicHouse.group, true).length > 0 || point.distanceTo(clinicHouse.spots.door) < 0.5) {
+    const path = nav.findPath(clara.position, clinicHouse.spots.door);
+    if (path) clara.walkPath(path, enterClinic);
+    else enterClinic();
+    return true;
+  }
+  if (!tileAt(point)) return true;
+  return false;
+}
+
+/** Tippen in der Praxis: Telefon, Patient, Tür. true = erledigt. */
+function tapClinic(point, raycaster) {
+  // Telefon klingelt und wird angetippt? Dann abnehmen (F-11)
+  if (clinicDay.tapPhone(point, raycaster)) return true;
+  if (clinicDay.busy) return true;
+  const patient = clinicDay.current;
+  // Tier auf dem Tisch angetippt? Dann untersuchen.
+  const hitsAnimal = raycaster.intersectObject(patient.animal.root, true).length > 0;
+  if ((hitsAnimal || patient.isNearTable(point)) && patient.examine()) return true;
+  // Besitzer oder Tier angetippt? Dann hingehen und zuhören.
+  const hitsPerson = raycaster.intersectObjects(patient.tapTargets, true).length > 0;
+  const nearOwner = point.distanceTo(patient.owner.position) < 0.6;
+  if ((hitsPerson || nearOwner) && patient.talk()) return true;
+  if (['walkingToOwner', 'talking', 'walkingToTable', 'examining', 'examined', 'diagnosing', 'treating', 'treated', 'celebrating'].includes(patient.state)) return true;
+  // Tür angetippt: hinausgehen (F-37)
+  if (raycaster.intersectObject(clinic.door, true).length > 0 || point.distanceTo(clinic.spots.doorway) < 0.45) {
+    leaveClinic();
+    return true;
+  }
+  if (!inside.inside(point)) return true;
+  return false;
+}
+
+/** Clara läuft zum angetippten Punkt (um Hindernisse herum). */
+function walkTo(point) {
+  const path = stages[stage].nav.findPath(clara.position, point);
+  if (!path) return;
+  const goal = path[path.length - 1];
+  marker.position.set(goal.x, 0.02, goal.z);
+  markerFade = 1;
+  clara.walkPath(path);
+  followCamera = true;
+}
+
+/** Wechselt die Bühne: Clara, Lela und die Markierung ziehen mit um. */
+function switchStage(name, at, heading, onDone) {
+  switching = true;
+  clara.path = [];
+  fadeSwitch(
+    () => {
+      const s = stages[name];
+      if (stage === 'village') villageZoom = iso.camera.zoom;
+      s.scene.add(clara.root, lela.root, marker);
+      clara.root.position.copy(at);
+      clara.heading = heading;
+      clara.root.rotation.y = heading;
+      // Lela kommt gleich hinterher und steht hinter Clara
+      lela.nav = s.nav;
+      lela.path = [];
+      lela.goal = null;
+      lela.stay = false;
+      const behind = new THREE.Vector3(Math.sin(heading), 0, Math.cos(heading)).multiplyScalar(-0.45);
+      const cell = s.nav.nearestFree(at.x + behind.x, at.z + behind.z);
+      lela.root.position.copy(cell ? s.nav.toWorld(cell.cx, cell.cz) : at);
+      lela.heading = heading;
+      markerFade = 0;
+      marker.material.opacity = 0;
+      document.body.style.background = s.sky;
+      stage = name;
+      iso.bounds = s.bounds;
+      iso.target.copy(at).setY(0);
+      iso.setZoom(name === 'clinic' ? 1.55 : villageZoom);
+      iso.update();
+      followCamera = false;
+    },
+    () => {
+      switching = false;
+      onDone?.();
+    },
+  );
+}
+
+/** Durch die Tür in die Praxis (F-37). Beim ersten Mal am Tag beginnt der Arbeitstag. */
+function enterClinic() {
+  if (stage !== 'village' || switching) return;
+  switchStage('clinic', clinic.spots.door, 0, () => {
+    // Ein paar Schritte hinein zur Theke, damit die Tür frei bleibt
+    const path = inside.nav.findPath(clara.position, clinic.spots.reception);
+    if (path) clara.walkPath(path, () => clara.lookAt(clinic.spots.door));
+    if (!clinicDay.started) {
+      clinicDay.started = true;
+      morning.arrivedAtClinic();
+    }
+  });
+}
+
+// Feierabend in der Praxis: ein leuchtender Ring an der Tür zeigt den Weg hinaus
+const exitGuide = new THREE.Mesh(
+  new THREE.RingGeometry(0.3, 0.42, 32),
+  new THREE.MeshBasicMaterial({ color: '#fff6e6', transparent: true, opacity: 0.9, depthWrite: false }),
+);
+exitGuide.rotation.x = -Math.PI / 2;
+exitGuide.position.set(clinic.spots.door.x, 0.08, clinic.spots.door.z);
+exitGuide.visible = false;
+inside.scene.add(exitGuide);
+
+const STAY = [{ who: 'Clara', face: '👩‍⚕️', pics: ['🐾', '🏥'], text: 'Erst kümmere ich mich um meine Patienten!' }];
+
+/** Durch die Tür hinaus ins Dorf. Während eines Falls bleibt Clara in der Praxis. */
+function leaveClinic() {
+  if (stage !== 'clinic' || switching) return;
+  // Erst wenn alle Fälle des Tages erledigt sind, ist Feierabend
+  if (clinicDay.state !== 'done') {
+    showDialog(STAY);
+    return;
+  }
+  const path = inside.nav.findPath(clara.position, clinic.spots.door);
+  const go = () => {
+    clara.lookAt(clinic.spots.doorway);
+    switchStage('village', clinicHouse.spots.door.clone().add(new THREE.Vector3(0, 0, 0.35)), 0);
+  };
+  if (path) clara.walkPath(path, go);
+  else go();
+}
 
 function resize() {
   const w = container.clientWidth;
@@ -174,15 +272,9 @@ renderer.setAnimationLoop(() => {
   if (!isCreatorOpen()) clinicDay.update(dt);
   morning.update(dt);
   shopVisit?.update(dt);
+  exitGuide.visible = clinicDay.state === 'done';
+  if (exitGuide.visible) exitGuide.scale.setScalar(1 + Math.sin(clock.elapsedTime * 4) * 0.12);
   day?.update(dt);
-  // Sobald Clara die Praxis betritt, kommt der erste Patient
-  if (!clinicDay.started) {
-    const t = tileAt(clara.position);
-    if (t && t.ix >= CLINIC_TILE.ix && t.ix < CLINIC_TILE.ix + CLINIC_SIZE.w && t.iz >= CLINIC_TILE.iz && t.iz < CLINIC_TILE.iz + CLINIC_SIZE.d) {
-      clinicDay.started = true;
-      morning.arrivedAtClinic();
-    }
-  }
   if (camFocus) {
     // Kamera fährt nah heran (Clara beim Anziehen, das Haus beim Einrichten); unten ist das Menü
     const k = 1 - Math.exp(-dt * 5);
@@ -204,7 +296,7 @@ renderer.setAnimationLoop(() => {
     marker.material.opacity = markerFade;
     marker.scale.setScalar(1 + (1 - markerFade) * 0.4);
   }
-  renderer.render(scene, iso.camera);
+  renderer.render(stages[stage].scene, iso.camera);
 });
 
 // Charakter erstellen (F-17): Knopf oben links, beim ersten Start automatisch
@@ -257,7 +349,7 @@ creatorBtn.setAttribute('aria-label', 'Aussehen ändern');
 creatorBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
 creatorBtn.addEventListener('click', openCreator);
 document.body.appendChild(creatorBtn);
-const morning = new Morning({ scene, home, clara, lela, nav, guideAt: clinic.spots.door });
+const morning = new Morning({ scene, home, clara, lela, nav, guideAt: clinicHouse.spots.door });
 const day = new DayCycle({ scene, home, clara, clinicDay, morning });
 const shopVisit = new ShopVisit({ scene, shop, clara, nav, home });
 arrangeFurniture(home);
@@ -314,7 +406,11 @@ loading.classList.add('hidden');
 
 // Für Tests im Browser
 window.__game = {
-  scene, iso, renderer, clara, lela, nav, clinic, home, POSE, clinicDay, morning, day, shop, shopVisit, openCreator, openDecor,
+  scene, iso, renderer, clara, lela, nav, clinic, clinicHouse, inside, home, POSE, clinicDay, morning, day, shop, shopVisit, openCreator, openDecor,
+  enterClinic, leaveClinic,
+  get stage() {
+    return stage;
+  },
   /** der Fall, um den es gerade geht (für Tests) */
   get firstCase() {
     return clinicDay.current;

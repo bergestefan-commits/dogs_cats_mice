@@ -1049,3 +1049,18 @@ body {
   font-size: clamp(14px, 2.5vmin, 17px);
   opacity: 0.8;
 }
+
+/* Szenenwechsel an der Tür (F-37): kurz weich abblenden */
+#fade {
+  position: fixed;
+  inset: 0;
+  background: #fff8ee;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+  z-index: 40;
+}
+#fade.show {
+  opacity: 1;
+  pointer-events: auto;
+}
