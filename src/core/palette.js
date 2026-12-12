@@ -2,6 +2,9 @@
 export const PALETTE = {
   skyTop: '#fbe3d0',
   skyBottom: '#f3efe0',
+  // Hintergrund in der Praxis (F-37): warm und ruhig, wie eine Wand
+  indoorTop: '#f6e4d6',
+  indoorBottom: '#efe2d2',
   grass: ['#b9dca0', '#b2d69a', '#c1e0a8', '#aed193'],
   grassSide: '#93b97c',
   path: ['#efdcbc', '#ead5b2'],

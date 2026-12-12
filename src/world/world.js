@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { PALETTE, LEAF_TINTS } from '../core/palette.js';
 import { spawn } from '../core/assets.js';
-import { buildClinic, CLINIC_SIZE } from './clinic.js';
+import { CLINIC_SIZE } from './clinic.js';
+import { buildClinicOutside, CLINIC_DOOR_X } from './clinicOutside.js';
 import { NavGrid } from './nav.js';
 import { buildHome, HOME_TILE, inHomeArea, isHomePath } from './home.js';
 import { buildShop, SHOP_TILE, inShopArea, isShopPath } from './shop.js';
@@ -30,13 +31,16 @@ export function tileAt(point) {
   return ix >= 0 && iz >= 0 && ix < GRID && iz < GRID ? { ix, iz } : null;
 }
 
-// Tierpraxis: hintere linke Ecke auf Feld (11, 12), Eingang zum Weg hin
+// Tierpraxis: hintere linke Ecke auf Feld (11, 12). Seit F-37 ein geschlossenes Haus,
+// die Tür ist vorne (zur Kamera hin), der Weg führt vom großen Weg dorthin.
 export const CLINIC_TILE = { ix: 11, iz: 12 };
+const CLINIC_DOOR_IX = CLINIC_TILE.ix + Math.floor(CLINIC_DOOR_X);
+const CLINIC_PATH_IZ = CLINIC_TILE.iz + CLINIC_SIZE.d;
 const inClinicArea = (ix, iz) =>
   ix >= CLINIC_TILE.ix - 1 && ix <= CLINIC_TILE.ix + CLINIC_SIZE.w && iz >= CLINIC_TILE.iz - 1 && iz <= CLINIC_TILE.iz + CLINIC_SIZE.d;
 
 function isPath(ix, iz) {
-  if (ix === CLINIC_TILE.ix + 1 && iz === CLINIC_TILE.iz - 1) return true; // Weg zur Praxistür
+  if (iz === CLINIC_PATH_IZ && ix >= 9 && ix <= CLINIC_DOOR_IX) return true; // Weg zur Praxistür
   if (isHomePath(ix, iz)) return true; // Weg zu Claras Haustür
   if (isShopPath(ix, iz)) return true; // Weg zum Dorfladen
 
@@ -163,7 +167,7 @@ export function buildWorld(scene) {
 
   const natureObstacles = placeNature(scene, rand);
   const corner = tileCenter(CLINIC_TILE.ix, CLINIC_TILE.iz).add(new THREE.Vector3(-TILE / 2, 0, -TILE / 2));
-  const clinic = buildClinic(scene, corner);
+  const clinic = buildClinicOutside(scene, corner);
   const homeCorner = tileCenter(HOME_TILE.ix, HOME_TILE.iz).add(new THREE.Vector3(-TILE / 2, 0, -TILE / 2));
   const home = buildHome(scene, homeCorner);
   const shopCorner = tileCenter(SHOP_TILE.ix, SHOP_TILE.iz).add(new THREE.Vector3(-TILE / 2, 0, -TILE / 2));
@@ -179,8 +183,7 @@ export function buildWorld(scene) {
       nav.blockObject(object, 0.05);
     }
   }
-  for (const o of clinic.obstacles) nav.blockObject(o, 0.12);
-  for (const r of [...home.obstacles, ...shop.obstacles]) nav.blockRect(r.x0, r.z0, r.x1, r.z1, 0.12);
+  for (const r of [...clinic.obstacles, ...home.obstacles, ...shop.obstacles]) nav.blockRect(r.x0, r.z0, r.x1, r.z1, 0.12);
   nav.blockRect(home.spots.bowl.x - 0.15, home.spots.bowl.z - 0.15, home.spots.bowl.x + 0.15, home.spots.bowl.z + 0.15, 0.05);
 
   // Markierung für das zuletzt angetippte Feld (Grundlage für F4: Clara läuft dorthin)

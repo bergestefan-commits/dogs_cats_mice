@@ -5,6 +5,8 @@ import { CLINIC } from '../core/palette.js';
 
 // Tierpraxis (F3): ein Raum im Puppenhaus-Schnitt. Nur die hinteren Wände stehen,
 // damit man von schräg oben hineinsieht. Innen: Empfang, Wartebereich, Behandlungsraum.
+// Seit F-37 ist das der Innenraum, eine eigene Szene (siehe clinicStage.js);
+// im Dorf steht die Praxis als geschlossenes Haus (clinicOutside.js).
 
 export const CLINIC_MODELS = [
   'Door_1', 'Window_Large1', 'Window_Small1', 'Chair_2', 'Couch_Small1', 'Houseplant_1', 'Houseplant_3',
@@ -46,7 +48,7 @@ function wall(group, axis, from, to, height, material, trimMat, y0 = 0) {
   group.add(t);
 }
 
-function signTexture(text) {
+export function signTexture(text) {
   const c = document.createElement('canvas');
   c.width = 512;
   c.height = 160;
@@ -164,7 +166,7 @@ export function buildClinic(scene, origin) {
   g.add(s1, s2);
 
   // Tür, Fenster
-  put(g, 'Door_1', (DOOR.from + DOOR.to) / 2, WALL_T / 2, { height: 1.45 });
+  const door = put(g, 'Door_1', (DOOR.from + DOOR.to) / 2, WALL_T / 2, { height: 1.45 });
   // Fenster sitzen vor der Wand-Innenseite (die Modelle sind dünner als unsere Wand)
   put(g, 'Window_Large1', 4.6, WALL_T + 0.03, { height: 0.75 }, 0, 0.95);
   put(g, 'Window_Small1', WALL_T + 0.03, 3.3, { height: 0.6 }, 1, 1.0);
@@ -194,26 +196,24 @@ export function buildClinic(scene, origin) {
   put(g, 'Shelf_Small1', 5.6, 0.25, { height: 0.35 }, 0, 1.2);
   put(g, 'Trashcan_Small1', 5.6, 0.45, { height: 0.35 });
 
-  // Schild „Tierpraxis“ oben auf der hinteren Wand
-  const sign = new THREE.Mesh(
-    new THREE.PlaneGeometry(2.4, 0.75),
-    new THREE.MeshStandardMaterial({ map: signTexture('Tierpraxis'), roughness: 0.8 }),
-  );
-  sign.position.set(1.6, WALL_H + 0.5, WALL_T + 0.02);
-  const signBack = box(2.5, 0.85, 0.08, trimMat, 0.04);
-  signBack.position.set(1.6, WALL_H + 0.5, WALL_T - 0.03);
-  sign.userData.walkable = true;
-  signBack.userData.walkable = true;
-  g.add(signBack, sign);
+  // Sockel unter dem Raum: seit F-37 steht die Praxis als eigene Szene für sich
+  const plinth = box(w + 0.3, 0.5, d + 0.3, mat(CLINIC.wallTrim), 0.06);
+  plinth.position.set(w / 2, -0.25 + 0.001, d / 2);
+  plinth.castShadow = false;
+  plinth.userData.walkable = true;
+  g.add(plinth);
 
   scene.add(g);
   g.updateMatrixWorld(true);
   return {
     group: g,
+    door,
     // Hindernisse für die Wegfindung
     obstacles: g.children.filter((o) => !o.userData.walkable),
     spots: {
       door: new THREE.Vector3((DOOR.from + DOOR.to) / 2, 0, 0.6).add(origin),
+      /** in der Türöffnung: hier kommen Clara und die Patienten herein */
+      doorway: new THREE.Vector3((DOOR.from + DOOR.to) / 2, 0, 0.12).add(origin),
       reception: new THREE.Vector3(2.1, 0, 1.25).add(origin),
       waiting: new THREE.Vector3(1.3, 0, 3.3).add(origin),
       treatmentTable: new THREE.Vector3(4.6, 0, 2.9).add(origin),
