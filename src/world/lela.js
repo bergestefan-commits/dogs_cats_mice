@@ -91,7 +91,7 @@ export class Dog {
       this.root.rotation.y = this.heading;
       this.model.rotation.z = 0;
       this.model.position.y = 0;
-      if (!this.current || this.current === this.actions.Walk || this.current === this.actions.Gallop || this.current === this.actions.Gallop_Jump) this.play('Idle');
+      if (!this.current || this.current === this.actions.Walk || this.current === this.actions.Gallop || this.current === this.actions.Gallop_Jump) this.play(this.restAnim ?? 'Idle');
       this.mixer.update(dt);
       return;
     }
@@ -135,7 +135,8 @@ export class Dog {
       const look = new THREE.Vector3().subVectors(clara.position, this.root.position);
       if (look.lengthSq() > 0.01) this.turnTowards(Math.atan2(look.x, look.z), dt * 0.5);
       this.idleTimer += dt;
-      this.play(this.idleTimer % 12 > 9 ? 'Idle_2' : 'Idle', 0.4);
+      // Kranke, müde Tiere (F-10) lassen stattdessen den Kopf hängen
+      this.play(this.restAnim ?? (this.idleTimer % 12 > 9 ? 'Idle_2' : 'Idle'), 0.4);
     }
 
     this.root.rotation.y = this.heading;

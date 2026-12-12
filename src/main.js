@@ -8,7 +8,8 @@ import { CLINIC_MODELS, CLINIC_SIZE } from './world/clinic.js';
 import { Clara, CLARA_MODELS, POSE } from './world/clara.js';
 import { HUMAN_ANIM_MODELS } from './world/humanAnim.js';
 import { Lela, LELA_MODELS } from './world/lela.js';
-import { FirstCase, FIRST_CASE_MODELS } from './world/firstCase.js';
+import { PatientCase } from './world/patientCase.js';
+import { CASE_MODELS, caseForDay } from './world/cases.js';
 import { isDialogOpen } from './ui/dialog.js';
 import { isExamOpen } from './ui/exam.js';
 import { isChoiceOpen } from './ui/choice.js';
@@ -54,7 +55,7 @@ scene.add(sun);
 
 const loading = document.getElementById('loading');
 try {
-  await loadModels([...NATURE_MODELS, ...CLINIC_MODELS, ...CLARA_MODELS, ...HUMAN_ANIM_MODELS, ...LELA_MODELS, ...FIRST_CASE_MODELS, ...FURNITURE_MODELS], (p) => {
+  await loadModels([...NATURE_MODELS, ...CLINIC_MODELS, ...CLARA_MODELS, ...HUMAN_ANIM_MODELS, ...LELA_MODELS, ...CASE_MODELS, ...FURNITURE_MODELS], (p) => {
     loading.textContent = `Lädt … ${Math.round(p * 100)} %`;
   });
 } catch (err) {
@@ -73,7 +74,8 @@ const lela = new Lela(scene, clara.position.clone().add(new THREE.Vector3(0.8, 0
 let followCamera = false;
 
 // Erster Fall: Herr Sommer kommt mit dem humpelnden Bello über den Weg
-const firstCase = new FirstCase({ scene, nav, clinic, clara, start: tileCenter(10, 19) });
+// Heute kommt ein Patient (F-10: jeden Tag ein anderer Fall)
+const firstCase = new PatientCase({ scene, nav, clinic, clara, start: tileCenter(10, 19) }, caseForDay(game.day));
 initCoins();
 
 const half = (GRID * TILE) / 2 - 2;
@@ -119,8 +121,8 @@ new PointerInput(renderer.domElement, iso, {
       return;
     }
     // Bello auf dem Tisch angetippt? Dann untersuchen.
-    const hitsBello = raycaster.intersectObject(firstCase.bello.root, true).length > 0;
-    if ((hitsBello || firstCase.isNearTable(point)) && firstCase.examine()) {
+    const hitsAnimal = raycaster.intersectObject(firstCase.animal.root, true).length > 0;
+    if ((hitsAnimal || firstCase.isNearTable(point)) && firstCase.examine()) {
       followCamera = true;
       return;
     }
