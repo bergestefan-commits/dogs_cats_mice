@@ -286,20 +286,36 @@ export class PatientCase {
     });
   }
 
-  /** Besitzer und Tier gehen nach Hause. */
+  /** Besitzer und Tier gehen nach Hause: durch die Praxistür hinaus (F-43: das Tier kommt mit). */
   leave() {
     this.setState('leaving');
-    const path = this.nav.findPath(this.owner.position, this.start);
-    const gone = () => {
-      this.owner.root.visible = false;
-      this.animal.root.visible = false;
-      this.setState('done');
-    };
+    this.hint.visible = false;
+    this.animalHint.visible = false;
     // Fall erledigt: für heute merken (F-14)
     if (!game.today.cases.includes(this.def.id)) game.today.cases.push(this.def.id);
     save();
-    if (path) this.owner.walkPath(path, gone);
-    else gone();
+    // Das Tier blieb nach dem Freudensprung stehen; jetzt läuft es dem Besitzer wieder hinterher
+    this.animal.stay = false;
+    this.animal.limp = false;
+    let out = 0;
+    const gone = () => {
+      if (++out === 2) this.setState('done');
+    };
+    const animalOut = () => {
+      if (!this.animal.root.visible) return;
+      this.animal.root.visible = false;
+      gone();
+    };
+    const ownerOut = () => {
+      this.owner.root.visible = false;
+      gone();
+      // Das Tier trottet hinterher durch die Tür
+      this.animal.goTo(this.start, animalOut);
+      setTimeout(animalOut, 4000); // falls es irgendwo hängen bleibt
+    };
+    const path = this.nav.findPath(this.owner.position, this.start);
+    if (path) this.owner.walkPath(path, ownerOut);
+    else ownerOut();
   }
 
   /** Halter an einem Knochen des Tiers, mit Größe in Weltmaßen (der Knochen ist mitskaliert). */
