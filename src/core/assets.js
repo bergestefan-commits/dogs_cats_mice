@@ -54,6 +54,14 @@ export function pastelize(color) {
 function pastelMaterial(original, tint) {
   const name = original.name.replace(/\.\d+$/, ''); // „Green.001“ → „Green“
   const tinted = tint?.[original.name] ?? tint?.[name]; // genauer Name geht vor
+  // Modelle mit Bild-Textur (z. B. der Panda, F-12) behalten ihr Bild, nur etwas weicher im Licht
+  if (original.map && !tinted) {
+    const key = `map|${original.map.uuid}`;
+    if (!materialCache.has(key)) {
+      materialCache.set(key, new THREE.MeshStandardMaterial({ name, map: original.map, roughness: 0.92, metalness: 0, side: original.side }));
+    }
+    return materialCache.get(key);
+  }
   const key = `${name}|${original.name}|${tinted ?? ''}`;
   if (!materialCache.has(key)) {
     const hex = tinted ?? MATERIAL_COLORS[name];
