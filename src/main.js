@@ -215,6 +215,9 @@ function switchStage(name, at, heading, onDone) {
 function enterClinic() {
   if (stage !== 'village' || switching) return;
   switchStage('clinic', clinic.spots.door, 0, () => {
+    // Ein paar Schritte hinein zur Theke, damit die Tür frei bleibt
+    const path = inside.nav.findPath(clara.position, clinic.spots.reception);
+    if (path) clara.walkPath(path, () => clara.lookAt(clinic.spots.door));
     if (!clinicDay.started) {
       clinicDay.started = true;
       morning.arrivedAtClinic();
