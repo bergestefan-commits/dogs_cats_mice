@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { spawn, layFlat } from '../core/assets.js';
 import { CLINIC } from '../core/palette.js';
+import { hingeLeft } from './door.js';
 
 // Tierpraxis (F3): ein Raum im Puppenhaus-Schnitt. Nur die hinteren Wände stehen,
 // damit man von schräg oben hineinsieht. Innen: Empfang, Wartebereich, Behandlungsraum.
@@ -167,6 +168,8 @@ export function buildClinic(scene, origin) {
 
   // Tür, Fenster
   const door = put(g, 'Door_1', (DOOR.from + DOOR.to) / 2, WALL_T / 2, { height: 1.45 });
+  // F-23: die Tür hängt an einem Scharnier und kann aufgehen
+  const doorHinge = hingeLeft(door);
   // Fenster sitzen vor der Wand-Innenseite (die Modelle sind dünner als unsere Wand)
   put(g, 'Window_Large1', 4.6, WALL_T + 0.03, { height: 0.75 }, 0, 0.95);
   put(g, 'Window_Small1', WALL_T + 0.03, 3.3, { height: 0.6 }, 1, 1.0);
@@ -208,6 +211,7 @@ export function buildClinic(scene, origin) {
   return {
     group: g,
     door,
+    doorHinge,
     // Hindernisse für die Wegfindung
     obstacles: g.children.filter((o) => !o.userData.walkable),
     spots: {
