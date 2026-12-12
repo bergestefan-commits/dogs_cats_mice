@@ -4,7 +4,7 @@
 const KEY = 'hkm.save';
 const VERSION = 1;
 
-const freshDay = () => ({ fed: false, petted: false, cases: [] });
+const freshDay = () => ({ fed: false, petted: false, cases: [], answered: false });
 
 function defaults() {
   return { version: VERSION, day: 1, coins: 0, look: null, today: freshDay(), inventory: {}, owned: [], placed: {} };

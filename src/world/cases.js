@@ -42,6 +42,7 @@ export const CASES = [
   // ---------------------------------------------------------------- Bello (F6–F9)
   {
     id: 'bello',
+    call: { pics: ['📞', '🐕', '🦵'], text: 'Hallo, hier ist Herr Sommer! Mein Bello humpelt. Dürfen wir gleich kommen?' },
     owner: {
       name: 'Herr Sommer',
       face: '👨‍🌾',
@@ -115,6 +116,7 @@ export const CASES = [
   // ---------------------------------------------------------------- Flocke hat Flöhe (F-10)
   {
     id: 'flocke',
+    call: { pics: ['📞', '🐕', '🤚'], text: 'Hallo, hier ist Frau Rose! Meine Flocke kratzt sich ständig. Haben Sie Zeit?' },
     owner: {
       name: 'Frau Rose',
       face: '👩',
@@ -189,6 +191,7 @@ export const CASES = [
   // ---------------------------------------------------------------- Rudi hat Fieber (F-10)
   {
     id: 'rudi',
+    call: { pics: ['📞', '🐕', '🥵'], text: 'Hallo, hier ist Herr Klein! Mein Rudi ist so heiß und müde. Können wir vorbeikommen?' },
     owner: {
       name: 'Herr Klein',
       face: '👨',
@@ -262,6 +265,7 @@ export const CASES = [
   // ---------------------------------------------------------------- Krümel frisst nicht (F-10)
   {
     id: 'kruemel',
+    call: { pics: ['📞', '🐕', '🥣'], text: 'Hallo, hier ist Oma Hilde! Mein Krümel frisst nicht mehr. Darf ich kommen?' },
     owner: {
       name: 'Oma Hilde',
       face: '👵',
@@ -337,4 +341,9 @@ export const CASES = [
 /** Welcher Fall heute dran ist: jeden Tag ein anderer, der Reihe nach. */
 export function caseForDay(day) {
   return CASES[(Math.max(1, day) - 1) % CASES.length];
+}
+
+/** Der Anruf am Nachmittag (F-11): der nächste Fall in der Reihe, also nie derselbe wie morgens. */
+export function phoneCaseForDay(day) {
+  return CASES[Math.max(1, day) % CASES.length];
 }

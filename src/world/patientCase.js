@@ -5,7 +5,7 @@ import { showDialog } from '../ui/dialog.js';
 import { showExam } from '../ui/exam.js';
 import { showChoice } from '../ui/choice.js';
 import { addCoins } from '../ui/coins.js';
-import { Hearts } from './effects.js';
+import { Hearts, makeHint } from './effects.js';
 import { game, save } from '../core/save.js';
 import { examTools, TREATMENT_TOOLS } from './cases.js';
 
@@ -14,36 +14,6 @@ import { examTools, TREATMENT_TOOLS } from './cases.js';
 // und Clara bekommt Münzen (F9). Was genau passiert, steht im Fall (cases.js, ab F-10).
 
 const TABLE_TOP = 0.68; // Höhe der Liegefläche des Behandlungstischs
-
-/** Sprechblase „!“ über dem Kopf: zeigt, dass jemand etwas erzählen möchte. */
-function makeHint() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const g = c.getContext('2d');
-  g.fillStyle = '#fff8ee';
-  g.strokeStyle = '#f2a9a2';
-  g.lineWidth = 8;
-  g.beginPath();
-  g.arc(64, 56, 44, 0, Math.PI * 2);
-  g.fill();
-  g.stroke();
-  g.beginPath();
-  g.moveTo(50, 96);
-  g.lineTo(64, 122);
-  g.lineTo(74, 96);
-  g.fill();
-  g.fillStyle = '#d9776d';
-  g.font = 'bold 64px "Trebuchet MS", sans-serif';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.fillText('!', 64, 60);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
-  sprite.scale.setScalar(0.55);
-  sprite.renderOrder = 10;
-  return sprite;
-}
 
 export class PatientCase {
   /**

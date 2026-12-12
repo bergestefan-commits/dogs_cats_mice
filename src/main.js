@@ -8,8 +8,8 @@ import { CLINIC_MODELS, CLINIC_SIZE } from './world/clinic.js';
 import { Clara, CLARA_MODELS, POSE } from './world/clara.js';
 import { HUMAN_ANIM_MODELS } from './world/humanAnim.js';
 import { Lela, LELA_MODELS } from './world/lela.js';
-import { PatientCase } from './world/patientCase.js';
-import { CASE_MODELS, caseForDay } from './world/cases.js';
+import { CASE_MODELS } from './world/cases.js';
+import { ClinicDay } from './world/clinicDay.js';
 import { isDialogOpen } from './ui/dialog.js';
 import { isExamOpen } from './ui/exam.js';
 import { isChoiceOpen } from './ui/choice.js';
@@ -73,9 +73,9 @@ const clara = new Clara(scene, home.spots.start, savedLook ?? DEFAULT_LOOK);
 const lela = new Lela(scene, clara.position.clone().add(new THREE.Vector3(0.8, 0, 0.3)), nav);
 let followCamera = false;
 
-// Erster Fall: Herr Sommer kommt mit dem humpelnden Bello über den Weg
-// Heute kommt ein Patient (F-10: jeden Tag ein anderer Fall)
-const firstCase = new PatientCase({ scene, nav, clinic, clara, start: tileCenter(10, 19) }, caseForDay(game.day));
+// Der Arbeitstag in der Praxis: morgens kommt ein Patient (F-10: jeden Tag ein anderer),
+// danach klingelt das Telefon und ein zweiter Auftrag kommt (F-11)
+const clinicDay = new ClinicDay({ scene, nav, clinic, clara, start: tileCenter(10, 19) });
 initCoins();
 
 const half = (GRID * TILE) / 2 - 2;
@@ -94,11 +94,11 @@ iso.setZoom(1.3);
 iso.update();
 
 // Für die fliegenden Münzen: Weltpunkt → Bildschirmpunkt
-firstCase.toScreen = (p) => {
+clinicDay.setToScreen((p) => {
   const v = p.clone().project(iso.camera);
   const r = renderer.domElement.getBoundingClientRect();
   return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
-};
+});
 
 let markerFade = 0;
 new PointerInput(renderer.domElement, iso, {
@@ -120,20 +120,27 @@ new PointerInput(renderer.domElement, iso, {
       openDecor();
       return;
     }
-    // Bello auf dem Tisch angetippt? Dann untersuchen.
-    const hitsAnimal = raycaster.intersectObject(firstCase.animal.root, true).length > 0;
-    if ((hitsAnimal || firstCase.isNearTable(point)) && firstCase.examine()) {
+    // Telefon klingelt und wird angetippt? Dann abnehmen (F-11)
+    if (clinicDay.tapPhone(point, raycaster)) {
       followCamera = true;
       return;
     }
-    // Herrn Sommer oder Bello angetippt? Dann hingehen und zuhören.
-    const hitsPerson = raycaster.intersectObjects(firstCase.tapTargets, true).length > 0;
-    const nearOwner = point.distanceTo(firstCase.owner.position) < 0.6;
-    if ((hitsPerson || nearOwner) && firstCase.talk()) {
+    if (clinicDay.busy) return;
+    const patient = clinicDay.current;
+    // Tier auf dem Tisch angetippt? Dann untersuchen.
+    const hitsAnimal = raycaster.intersectObject(patient.animal.root, true).length > 0;
+    if ((hitsAnimal || patient.isNearTable(point)) && patient.examine()) {
       followCamera = true;
       return;
     }
-    if (['walkingToOwner', 'talking', 'walkingToTable', 'examining', 'examined', 'diagnosing', 'treating', 'treated', 'celebrating'].includes(firstCase.state)) return;
+    // Besitzer oder Tier angetippt? Dann hingehen und zuhören.
+    const hitsPerson = raycaster.intersectObjects(patient.tapTargets, true).length > 0;
+    const nearOwner = point.distanceTo(patient.owner.position) < 0.6;
+    if ((hitsPerson || nearOwner) && patient.talk()) {
+      followCamera = true;
+      return;
+    }
+    if (['walkingToOwner', 'talking', 'walkingToTable', 'examining', 'examined', 'diagnosing', 'treating', 'treated', 'celebrating'].includes(patient.state)) return;
     if (!tileAt(point)) return;
     const path = nav.findPath(clara.position, point);
     if (!path) return;
@@ -164,15 +171,15 @@ renderer.setAnimationLoop(() => {
   clara.update(dt);
   lela.update(dt, clara);
   // Während Clara angezogen wird, wartet der Fall
-  if (!isCreatorOpen()) firstCase.update(dt);
+  if (!isCreatorOpen()) clinicDay.update(dt);
   morning.update(dt);
   shopVisit?.update(dt);
   day?.update(dt);
   // Sobald Clara die Praxis betritt, kommt der erste Patient
-  if (!firstCase.started) {
+  if (!clinicDay.started) {
     const t = tileAt(clara.position);
     if (t && t.ix >= CLINIC_TILE.ix && t.ix < CLINIC_TILE.ix + CLINIC_SIZE.w && t.iz >= CLINIC_TILE.iz && t.iz < CLINIC_TILE.iz + CLINIC_SIZE.d) {
-      firstCase.started = true;
+      clinicDay.started = true;
       morning.arrivedAtClinic();
     }
   }
@@ -251,7 +258,7 @@ creatorBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
 creatorBtn.addEventListener('click', openCreator);
 document.body.appendChild(creatorBtn);
 const morning = new Morning({ scene, home, clara, lela, nav, guideAt: clinic.spots.door });
-const day = new DayCycle({ scene, home, clara, firstCase, morning });
+const day = new DayCycle({ scene, home, clara, clinicDay, morning });
 const shopVisit = new ShopVisit({ scene, shop, clara, nav, home });
 arrangeFurniture(home);
 
@@ -306,4 +313,10 @@ else startDay();
 loading.classList.add('hidden');
 
 // Für Tests im Browser
-window.__game = { scene, iso, renderer, clara, lela, nav, clinic, home, POSE, firstCase, morning, day, shop, shopVisit, openCreator, openDecor };
+window.__game = {
+  scene, iso, renderer, clara, lela, nav, clinic, home, POSE, clinicDay, morning, day, shop, shopVisit, openCreator, openDecor,
+  /** der Fall, um den es gerade geht (für Tests) */
+  get firstCase() {
+    return clinicDay.current;
+  },
+};

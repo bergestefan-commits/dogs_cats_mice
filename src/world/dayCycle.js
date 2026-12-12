@@ -22,8 +22,8 @@ function ring() {
 }
 
 export class DayCycle {
-  constructor({ scene, home, clara, firstCase, morning }) {
-    Object.assign(this, { home, clara, firstCase, morning });
+  constructor({ scene, home, clara, clinicDay, morning }) {
+    Object.assign(this, { home, clara, clinicDay, morning });
     this.evening = false;
     this.sleeping = false;
     this.time = 0;
@@ -34,7 +34,7 @@ export class DayCycle {
 
   /** Nach dem Laden: dort weitermachen, wo der Tag stand. */
   start() {
-    if (this.firstCase.state === 'done') {
+    if (this.clinicDay.state === 'done') {
       this.evening = true;
       this.homeGuide.visible = true;
       showDialog(EVENING);
@@ -45,7 +45,7 @@ export class DayCycle {
 
   update(dt) {
     this.time += dt;
-    if (!this.evening && this.firstCase.state === 'done' && !isDialogOpen()) {
+    if (!this.evening && this.clinicDay.state === 'done' && !isDialogOpen()) {
       this.evening = true;
       this.homeGuide.visible = true;
       showDialog(EVENING);
